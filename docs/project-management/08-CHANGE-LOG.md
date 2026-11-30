@@ -2,7 +2,7 @@
 
 ## 2026-11-30 — electron-builder 26.18.1 v26 minor-line 相容性升級
 
-- 狀態：進行中（原升級驗證完成；依後續明確指示同步至 GitHub 分支）
+- 狀態：完成
 - 執行者：Codex
 - 需求來源：使用者要求「繼續」原 Electron 升級；其附件 Phase 1 將 Electron／electron-builder 一起升級，指定 electron-builder 26.18.1。本專案 Electron 已升至 43.8.13，本項補完附件涵蓋的 builder 版本更新。使用者後續明確要求將修正資料推送至 GitHub。
 - 關聯需求／缺陷：Electron 打包工具鏈維護。
@@ -31,7 +31,8 @@
 - 遺留風險與後續事項：完整 audit 有 6 項 moderate minimatch build/development dependency findings，production audit 為 0；未執行 `npm audit fix`。macOS arm64 候選是 ad-hoc、未安裝／公證；未驗證 DMG／ZIP、Gatekeeper 或 Windows/Linux。Evidence 無 source revision／artifact digest，且建置來自有其他既有 dirty changes 的 worktree，故此結果只代表記錄的隔離建置。`git diff --check` 僅因既有 `README.md:11-12` 尾隨空白失敗，本輪保留該檔原樣。round2 舊報告路徑含點號不符合 validator slug 規則，原件保留；round3 使用合規檔名並作為 latest review reference。
 - 結案驗證：`npm run docs:check:final` 通過（19 份治理文件）；`git diff --check` 僅回報既有 `README.md:11-12` trailing whitespace，本輪未修改 README。
 - 發布授權：不適用（本輪不發布）。
-- GitHub 同步狀態：已確認目前分支 `codex/0.51-anthropic-claude` 與其 upstream 無 behind commits，工作樹另有無關修改不納入本次 staging。分支目前比遠端 ahead 3 commits（含既有 merge／LICENSE commit）；普通 push 會一併傳送該分支已存在的提交，不建立 Release 或 tag。
+- GitHub 同步狀態：已推送 commit `bf81e5e568c5b7b68141251d5a5ce2a1fb843830` 至 `origin/codex/0.51-anthropic-claude`；`git ls-remote` read-back SHA 與本地 HEAD 一致。push 同步了本分支原有 3 個 ahead commits（含 merge／LICENSE commit）及本次升級提交；未推送無關工作樹修改，未建立 tag 或 GitHub Release。
+- 部署／發布結果：GitHub branch push 完成（不是應用程式 Release）。
 
 ## 2026-11-30 — BUG-068 packaged Electron OS_PERMISSION_DENIED 診斷
 
