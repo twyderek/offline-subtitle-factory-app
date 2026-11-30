@@ -1,0 +1,166 @@
+{
+  "schema": "offline-subtitle-factory.bug-068-userdata-metadata.v1",
+  "scannedAt": "2026-11-30T05:47:58.643Z",
+  "scanWindowStart": "2026-11-30T03:45:00.000Z",
+  "rootLabel": "app-default-userData",
+  "metadataOnly": true,
+  "fileContentsRead": false,
+  "anyWritesByScanner": false,
+  "anyFilesDeleted": false,
+  "summary": {
+    "rootExists": true,
+    "regularFiles": 877,
+    "directories": 280,
+    "symlinksSkipped": 0,
+    "metadataErrors": 0,
+    "totalRegularFileBytes": 16709902250,
+    "filesModifiedInWindow": 28,
+    "bytesModifiedInWindow": 1968186,
+    "directoriesModifiedInWindow": 14,
+    "newestRegularFileMtime": "2026-11-30T04:02:15.102Z",
+    "newestDirectoryMtime": "2026-11-30T03:48:39.156Z"
+  },
+  "modifiedFileMetadata": [
+    {
+      "relativePath": "Local Storage/leveldb/LOG",
+      "mtime": "2026-11-30T03:48:10.448Z",
+      "bytes": 343
+    },
+    {
+      "relativePath": "config/settings.json",
+      "mtime": "2026-11-30T03:48:10.725Z",
+      "bytes": 2014
+    },
+    {
+      "relativePath": "GPUCache/data_0",
+      "mtime": "2026-11-30T03:48:17.343Z",
+      "bytes": 45056
+    },
+    {
+      "relativePath": "GPUCache/index",
+      "mtime": "2026-11-30T03:48:17.343Z",
+      "bytes": 262512
+    },
+    {
+      "relativePath": "DawnWebGPUCache/index",
+      "mtime": "2026-11-30T03:48:17.343Z",
+      "bytes": 262512
+    },
+    {
+      "relativePath": "DawnGraphiteCache/index",
+      "mtime": "2026-11-30T03:48:17.343Z",
+      "bytes": 262512
+    },
+    {
+      "relativePath": "Cache/No_Vary_Search/journal.baj",
+      "mtime": "2026-11-30T03:48:18.566Z",
+      "bytes": 4
+    },
+    {
+      "relativePath": "Cache/Cache_Data/b3c45841da39a0b2_0",
+      "mtime": "2026-11-30T03:48:18.582Z",
+      "bytes": 27588
+    },
+    {
+      "relativePath": "Session Storage/LOG",
+      "mtime": "2026-11-30T03:48:18.600Z",
+      "bytes": 331
+    },
+    {
+      "relativePath": "Code Cache/electron-preload/E7A3270ADD37F6284F66F0E561D2D7BDF8AD8C182488A937CB9F956EC6457818-49A2AD1D5D54102FAFAD9314F474F0FF32785D804A3AB94686778194143B46A8.cache",
+      "mtime": "2026-11-30T03:48:18.941Z",
+      "bytes": 3516
+    },
+    {
+      "relativePath": "Cache/Cache_Data/6bababeea69d7813_0",
+      "mtime": "2026-11-30T03:48:18.952Z",
+      "bytes": 70623
+    },
+    {
+      "relativePath": "Cache/Cache_Data/f47a8ce32a7cf1f1_0",
+      "mtime": "2026-11-30T03:48:18.955Z",
+      "bytes": 39367
+    },
+    {
+      "relativePath": "Cache/Cache_Data/74bfb2ac0306910b_0",
+      "mtime": "2026-11-30T03:48:18.957Z",
+      "bytes": 82901
+    },
+    {
+      "relativePath": "VideoDecodeStats/LOG",
+      "mtime": "2026-11-30T03:48:20.505Z",
+      "bytes": 0
+    },
+    {
+      "relativePath": "shared_proto_db/metadata/LOG",
+      "mtime": "2026-11-30T03:48:20.507Z",
+      "bytes": 349
+    },
+    {
+      "relativePath": "shared_proto_db/LOG",
+      "mtime": "2026-11-30T03:48:20.511Z",
+      "bytes": 331
+    },
+    {
+      "relativePath": "shared_proto_db/metadata/000003.log",
+      "mtime": "2026-11-30T03:48:20.512Z",
+      "bytes": 1180
+    },
+    {
+      "relativePath": "Network Persistent State",
+      "mtime": "2026-11-30T03:48:20.737Z",
+      "bytes": 111
+    },
+    {
+      "relativePath": "Code Cache/js/54ff9378ec54d156_0",
+      "mtime": "2026-11-30T03:48:25.516Z",
+      "bytes": 363
+    },
+    {
+      "relativePath": "Code Cache/js/index-dir/the-real-index",
+      "mtime": "2026-11-30T03:48:38.978Z",
+      "bytes": 264
+    },
+    {
+      "relativePath": "Cache/Cache_Data/index-dir/the-real-index",
+      "mtime": "2026-11-30T03:48:39.155Z",
+      "bytes": 5976
+    },
+    {
+      "relativePath": "shared_proto_db/000003.log",
+      "mtime": "2026-11-30T03:50:20.519Z",
+      "bytes": 4447
+    },
+    {
+      "relativePath": "GPUCache/data_1",
+      "mtime": "2026-11-30T04:02:14.569Z",
+      "bytes": 270336
+    },
+    {
+      "relativePath": "DawnWebGPUCache/data_1",
+      "mtime": "2026-11-30T04:02:14.569Z",
+      "bytes": 270336
+    },
+    {
+      "relativePath": "DawnGraphiteCache/data_1",
+      "mtime": "2026-11-30T04:02:14.569Z",
+      "bytes": 270336
+    },
+    {
+      "relativePath": "Session Storage/000003.log",
+      "mtime": "2026-11-30T04:02:15.077Z",
+      "bytes": 28500
+    },
+    {
+      "relativePath": "Local Storage/leveldb/000003.log",
+      "mtime": "2026-11-30T04:02:15.101Z",
+      "bytes": 19514
+    },
+    {
+      "relativePath": "DIPS",
+      "mtime": "2026-11-30T04:02:15.102Z",
+      "bytes": 36864
+    }
+  ],
+  "interpretation": "Observed mtimes overlap the two early app-default-userData probe launches. Without a pre-probe metadata baseline or content comparison, attribution and content changes cannot be confirmed. This evidence does not claim that settings content changed or remained unchanged."
+}

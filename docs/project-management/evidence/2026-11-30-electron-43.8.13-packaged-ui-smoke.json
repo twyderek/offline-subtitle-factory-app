@@ -1,0 +1,234 @@
+{
+  "schema": "offline-subtitle-factory.ollama-ui-live-acceptance.v5",
+  "scenario": "complete",
+  "artifact": {
+    "executableSha256": "48010525807c05df89d6b5b0029b777798baa797cc2cdb0744c651e583a7490a",
+    "reviewScriptSha256": "ac25c6639a282eb5807c903fd0bded2419a39ce304428efeb137ac4a19a2b04b",
+    "electronFrameworkSha256": "0f26989c92c0bdb68fe5520921570a905401301d12042562670c73f92ccfae1b",
+    "electronFrameworkPresent": true,
+    "electronFrameworkRelativePath": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+  },
+  "launch": {
+    "command": "離線字幕工廠",
+    "argv": [
+      "--remote-debugging-port=9987",
+      "--user-data-dir=<temporary-user-data>"
+    ],
+    "sandboxedTargetProcessTree": false,
+    "outerSandboxProfileApplied": false
+  },
+  "runnerProvenance": {
+    "command": "離線字幕工廠",
+    "argv": [
+      "--remote-debugging-port=9987",
+      "--user-data-dir=<temporary-user-data>"
+    ],
+    "argvRedactionValidated": true,
+    "argvDroppedCount": 0,
+    "argvInputCount": 2,
+    "sandboxedTargetProcessTree": false,
+    "outerSandboxProfileApplied": false,
+    "candidateExecutableSha256": "48010525807c05df89d6b5b0029b777798baa797cc2cdb0744c651e583a7490a",
+    "candidateReviewScriptSha256": "ac25c6639a282eb5807c903fd0bded2419a39ce304428efeb137ac4a19a2b04b",
+    "candidateFrameworkSha256": "0f26989c92c0bdb68fe5520921570a905401301d12042562670c73f92ccfae1b",
+    "candidateFrameworkPresent": true,
+    "candidateFrameworkRelativePath": "Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",
+    "childOutputSha256": "27536adceaa5d24240f6a348a5d462e9deecddf6e2e4f1e3cc9206c476c57f39",
+    "childOutputBytes": 2820,
+    "captureLimitBytes": 16000,
+    "startupDiagnosticCategories": [
+      "OS_PERMISSION_DENIED"
+    ],
+    "rawChildOutputPersisted": false
+  },
+  "replayProvenance": {
+    "schema": "offline-subtitle-factory.ollama-ui-replay-provenance.v1",
+    "sourceProvenanceComplete": true,
+    "provenanceComplete": true,
+    "sourceRevision": {
+      "headCommit": "61eac7326044104d944b38a44809eddcc28fa56e",
+      "worktreeDirty": true,
+      "worktreeStatusSha256": "1c128bc2f68e29515825fac20101f0e58270e0e0df7490453e76ce6ba394b667"
+    },
+    "sourceBytes": {
+      "runnerScriptSha256": "5229e231e4006d3ab464b466c6990a6e74f773bf97e50f84c9c8d19f1aa99301",
+      "runnerProvenanceModuleSha256": "665e8e8443bbafcb919bff58d008307e33d5bd24d410faa8176505185246c614",
+      "packageManifestSha256": "8f05daae5b4a7a5989d20c34877954257d345c62bcd010d7e296930c3ca82422",
+      "packageVersion": "0.52.0"
+    },
+    "invocation": {
+      "command": "node",
+      "script": "scripts/verify-electron-ollama-ui.mjs",
+      "commandTemplate": "node scripts/verify-electron-ollama-ui.mjs <candidate-executable> <debug-port> <timeout-ms> <evidence-output> <ollama-model>",
+      "scenario": "complete",
+      "model": "llama3.2:1b",
+      "debugPort": 9987,
+      "timeoutMs": 90000,
+      "candidateExecutable": "<candidate-executable>",
+      "evidenceOutput": "<exclusive-evidence-output>"
+    },
+    "environment": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "node": "v22.22.3",
+      "osRelease": "27.2.0"
+    },
+    "preLaunchBytes": {
+      "executableSha256": "48010525807c05df89d6b5b0029b777798baa797cc2cdb0744c651e583a7490a",
+      "reviewScriptSha256": "ac25c6639a282eb5807c903fd0bded2419a39ce304428efeb137ac4a19a2b04b",
+      "electronFrameworkSha256": "0f26989c92c0bdb68fe5520921570a905401301d12042562670c73f92ccfae1b"
+    },
+    "loadedBytes": {
+      "executableSha256": "48010525807c05df89d6b5b0029b777798baa797cc2cdb0744c651e583a7490a",
+      "reviewScriptSha256": "ac25c6639a282eb5807c903fd0bded2419a39ce304428efeb137ac4a19a2b04b",
+      "electronFrameworkSha256": "0f26989c92c0bdb68fe5520921570a905401301d12042562670c73f92ccfae1b"
+    },
+    "loadedBytesObservation": "renderer-ready-file-read",
+    "loadedBytesMatchPreLaunch": true
+  },
+  "diagnostics": {
+    "captureLimitBytes": 16000,
+    "rawChildOutputPersisted": false,
+    "childOutputSha256": "27536adceaa5d24240f6a348a5d462e9deecddf6e2e4f1e3cc9206c476c57f39",
+    "childOutputBytes": 2820,
+    "startupDiagnosticCategories": [
+      "OS_PERMISSION_DENIED"
+    ]
+  },
+  "startedAt": "2026-11-30T03:48:22.497Z",
+  "completedAt": "2026-11-30T03:48:31.555Z",
+  "elapsedMs": 9054,
+  "environment": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "node": "v22.22.3"
+  },
+  "executable": "離線字幕工廠",
+  "provider": "ollama",
+  "baseUrl": "http://127.0.0.1:11434/v1",
+  "endpointPrivacy": "local",
+  "model": "llama3.2:1b",
+  "scope": {
+    "systemNetworkDisabled": false,
+    "sandboxedTargetProcessTree": false,
+    "loopbackOnlyConfiguration": true,
+    "apiKeySupplied": false,
+    "isolatedAcceptanceDaemon": false,
+    "lmStudio": "not-run-by-explicit-scope-exception"
+  },
+  "status": "pass",
+  "cleanup": {
+    "electronExited": true,
+    "electronProcessGroupPresentAtCleanupStart": true,
+    "electronProcessGroupAbsentAfterCleanup": true,
+    "electronProcessGroupClosedConfirmed": true,
+    "electronProcessGroupForcedCleanup": false,
+    "appServerPortClosed": true,
+    "userDataRemoved": true,
+    "appRestart": {
+      "attempted": false,
+      "firstElectronExited": false,
+      "firstProcessGroupAbsentAfterCleanup": false,
+      "firstProcessGroupClosedConfirmed": false,
+      "firstProcessGroupForcedCleanup": false,
+      "firstAppServerPortClosed": false,
+      "userDataPreservedBetweenLaunches": false,
+      "secondLaunchReady": false,
+      "secondAppServerPortCaptured": false,
+      "secondAppServerPortClosed": false
+    },
+    "ownedDaemon": {
+      "stopped": true,
+      "processGroupAbsent": true,
+      "forcedCleanup": false,
+      "portClosed": true,
+      "temporaryRootRemoved": true
+    }
+  },
+  "source": {
+    "cueCount": 2,
+    "timecodes": [
+      [
+        0,
+        2.5
+      ],
+      [
+        2.5,
+        5
+      ]
+    ],
+    "sourceSubtitleSha256": "5ac453f8d5c6db911a9e92ae5b702a5b2012b2da615a6cdc5f90ca4f1d5154d5",
+    "originalSubtitleFileName": "rule-cleaned.srt",
+    "originalSrtSha256Before": "7b885f55b7ed9419e0e516cf25d616fd6c48a242d8f9a0b1385f17c413f6033b",
+    "originalSrtSha256After": "7b885f55b7ed9419e0e516cf25d616fd6c48a242d8f9a0b1385f17c413f6033b",
+    "originalSrtUnchanged": true
+  },
+  "home": {
+    "href": "http://127.0.0.1:8791/",
+    "title": "本機離線字幕工廠｜字幕生成任務",
+    "hasHomeDashboard": true
+  },
+  "appServerPort": 8791,
+  "job": {
+    "createStatus": 201,
+    "startStatus": 202,
+    "finalStatus": "completed",
+    "cueCount": 2
+  },
+  "ui": {
+    "reviewLoaded": {
+      "ready": true,
+      "href": "http://127.0.0.1:8791/review/20261130034826-e51f0b",
+      "title": "字幕校對｜離線字幕工廠"
+    },
+    "settings": {
+      "opened": true,
+      "saved": true,
+      "status": "設定已儲存；API Key 不會回傳到畫面",
+      "provider": "ollama",
+      "baseUrl": "http://127.0.0.1:11434/v1",
+      "model": "llama3.2:1b",
+      "language": "en",
+      "keyEmpty": true,
+      "keyHasSavedValue": false,
+      "privacyIsLocal": true,
+      "consentDisabled": true
+    },
+    "optimize": {
+      "status": "completed",
+      "sessionIdPresent": true,
+      "suggestionCount": 2,
+      "totalRetries": 0,
+      "progress": {
+        "completedBatches": 1,
+        "totalBatches": 1,
+        "processedCues": 2,
+        "totalCues": 2,
+        "totalRetries": 0
+      },
+      "toolbarExpanded": true
+    },
+    "accept": {
+      "accepted": 2,
+      "actionsHidden": true,
+      "changedCount": "2"
+    },
+    "history": {
+      "undo": true,
+      "redo": true,
+      "undoText": "本次紀錄：4cd3c928；可查看決策、撤銷或重新套用",
+      "redoText": "本次紀錄：4cd3c928；可查看決策、撤銷或重新套用",
+      "undoEnabled": true,
+      "redoEnabled": true
+    },
+    "save": {
+      "saved": true,
+      "subtitleFileName": "reviewed.srt",
+      "cueCount": 2,
+      "timecodesUnchanged": true,
+      "hasEnglishTranslation": true,
+      "reviewSha256": "791516f6d3182c141248de4033553291eb646c1f432c37a72f4448a80d516fdb"
+    },
+    "cancelResume": null
+  }
+}

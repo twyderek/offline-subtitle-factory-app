@@ -1,5 +1,13 @@
 # 軟體開發與部署
 
+## 2026-11-30 electron-builder 26.18.1 v26 minor-line upgrade
+
+- Build-time `electron-builder` range is `^26.18.1`; lockfile and installed package resolve to `26.18.1`. This moves from 26.17.0 into the 26.18 minor line while remaining within major 26. Electron remains `43.8.13`, app version remains `0.52.0`.
+- The selected version is the attachment's specified target and is published under npm's `v26` dist-tag; npm's general `latest` tag is 26.18.0. Upstream release notes list both minor and patch changes. Do not infer release readiness from this package update alone.
+- A macOS arm64 `--dir --publish never` build succeeded with an isolated temporary output path. App `Info.plist` reports `0.52.0`, Electron Framework `CFBundleVersion` reports `43.8.13`, executable is arm64, and deep strict codesign verification passes. This is an ad-hoc local test candidate, not a Developer ID signed or notarized package.
+- Evidence: `docs/project-management/evidence/2026-11-30-electron-builder-26.18.1-build-check.json` (mode 0600, SHA-256 `30a529e6a1493db04031800616008bfbe5ace810dfb41627cf2e752f5b18f98e`).
+- The build emitted the existing configuration warning that ASAR is disabled and a duplicate dependency references notice; neither caused this build to fail. This upgrade did not change ASAR, signing, app version, install location, or publication settings.
+
 ## 2026-10-30 FR-021 signed-canary prerequisite revalidation review findings remediation
 
 - formal gate evidence validator 現同時接受合法 ready／blocked pre-builder evidence，並以同一 evaluator 拒絕 source config、toolchain、identity、notarization、reasons 或 ready relation 的矛盾 projection；focused test 覆蓋兩條結果路徑、各類 derived mismatch 與 exclusive fail-closed writer boundary。

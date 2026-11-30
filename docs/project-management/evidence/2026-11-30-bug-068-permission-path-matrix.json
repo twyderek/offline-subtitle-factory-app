@@ -1,0 +1,88 @@
+{
+  "schema": "offline-subtitle-factory.electron-os-permission-path-matrix.v1",
+  "createdAt": "2026-11-30T04:06:10.000Z",
+  "environment": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "osRelease": "27.2.0"
+  },
+  "artifacts": {
+    "upgradedElectron": {
+      "version": "43.8.13",
+      "appVersion": "0.52.0",
+      "executableSha256": "48010525807c05df89d6b5b0029b777798baa797cc2cdb0744c651e583a7490a"
+    },
+    "existingReference": {
+      "version": "43.8.0",
+      "appVersion": "0.52.0",
+      "executableSha256": "a74567216f102941861639c214e46355d2cad4b222dbdb911048b177460c0b37"
+    }
+  },
+  "procedure": {
+    "argvShape": [
+      "--version",
+      "--remote-debugging-port=<unique-port>",
+      "--user-data-dir=<unique-temporary-profile>"
+    ],
+    "rawChildOutputPersisted": false,
+    "outputHandling": "In-memory classification only; no raw output or absolute paths saved."
+  },
+  "matrix": [
+    {
+      "electron": "43.8.13",
+      "appLocation": "isolated /tmp build output",
+      "isolatedUserData": true,
+      "devtoolsReady": true,
+      "processExitCode": 0,
+      "permissionCategoryCount": 1,
+      "sandboxExtensionCategoryCount": 1,
+      "processGroupClosed": true,
+      "forcedCleanup": false,
+      "temporaryProfileRemoved": true
+    },
+    {
+      "electron": "43.8.0",
+      "appLocation": "copied reference under /tmp",
+      "isolatedUserData": true,
+      "devtoolsReady": true,
+      "processExitCode": 0,
+      "permissionCategoryCount": 1,
+      "sandboxExtensionCategoryCount": 1,
+      "processGroupClosed": true,
+      "forcedCleanup": false,
+      "temporaryProfileRemoved": true
+    },
+    {
+      "electron": "43.8.13",
+      "appLocation": "temporary copy adjacent to existing dist candidate",
+      "isolatedUserData": true,
+      "devtoolsReady": true,
+      "processExitCode": 0,
+      "permissionCategoryCount": 0,
+      "sandboxExtensionCategoryCount": 0,
+      "processGroupClosed": true,
+      "forcedCleanup": false,
+      "temporaryProfileRemoved": true,
+      "temporaryAppCopyRemoved": true
+    },
+    {
+      "electron": "43.8.0",
+      "appLocation": "existing dist candidate",
+      "isolatedUserData": true,
+      "devtoolsReady": true,
+      "processExitCode": 0,
+      "permissionCategoryCount": 0,
+      "sandboxExtensionCategoryCount": 0,
+      "processGroupClosed": true,
+      "forcedCleanup": false,
+      "temporaryProfileRemoved": true
+    }
+  ],
+  "interpretation": "The warning reproduces for both Electron versions under /tmp and is absent for both versions in dist-adjacent locations. This supports launch-location/context correlation and does not support attributing the warning to Electron 43.8.13 alone. DevTools readiness and exit status were successful in all four controlled cases. The exact macOS policy decision behind sandbox_extension_issue_file_to_process is not determined by this matrix.",
+  "incidentalProbe": {
+    "operation": "An earlier direct --version invocation used the app-default userData directory before isolated-profile probes were added.",
+    "processGroupClosed": true,
+    "forcedCleanup": false,
+    "applicationDataWrites": "unknown; data was neither inspected nor removed."
+  }
+}

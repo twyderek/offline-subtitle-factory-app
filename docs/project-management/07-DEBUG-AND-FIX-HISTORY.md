@@ -1,5 +1,16 @@
 # 偵錯與修改歷程
 
+### BUG-068：packaged Electron `OS_PERMISSION_DENIED` 診斷與 `/tmp` 路徑相關（2026-11-30；不支持 43.8.13 版本回歸）
+
+- 現象：Electron 43.8.13 隔離 app 的 packaged UI smoke 完成且 runner status 為 pass，但去敏 `startupDiagnosticCategories` 包含 `OS_PERMISSION_DENIED`。
+- 診斷器觸發條件：`scripts/verify-electron-ollama-ui.mjs` 的 `safeStartupDiagnosticCategories()` 將 child output 中 `EACCES`、`EPERM` 或 `operation not permitted` 任一文字折疊為同一分類；分類不等同 app 啟動失敗。
+- 最小重現與對照：相同 macOS arm64 host、isolated temporary userData、`--remote-debugging-port`／`--user-data-dir` launch shape 下，Electron 43.8.13 build 與 Electron 43.8.0 reference copy 在 `/tmp` 均捕捉 `sandbox_extension_issue_file_to_process ... (Operation not permitted)` 分類，DevTools 均 ready、退出碼 0、process group 清理成功；43.8.13 暫存 copy 移至既有 `dist` 相鄰位置後及 43.8.0 原候選位於 `dist` 時均無該分類。矩陣支持 warning 與 app bundle 所在位置／執行環境相關，不支持將其歸因為 Electron 43.8.13 regression；精確的 macOS policy decision 未確認。
+- 證據：`docs/project-management/evidence/2026-11-30-bug-068-permission-path-matrix.json`（mode 0600，SHA-256 `e3677d929c0e863783771b0ee6eb52992262cdb4d36ec969c922a2f2dc9d10b5`）；探測 userData 計數更正 `docs/project-management/evidence/2026-11-30-bug-068-permission-path-matrix-correction.json`（mode 0600，SHA-256 `67b2cbdbf013866742070ab380dc3ac0ae4a6add535e213abf01ad3cea6dddf7`）。
+- 偵錯操作偏差與影響：兩次早期直接 `--version` probe 未帶 `--user-data-dir`，實際啟動了完整 app 並使用 app-default userData；兩個明確屬於本輪的 process group 均以 SIGTERM graceful cleanup，無 forced cleanup。需求方核准 metadata-only scan 與一次 in-memory masked compare：metadata scan 觀察區間為 2026-11-30 03:45:00–05:47:58.643 UTC；877 regular files／280 directories；28 regular files（1,968,186 bytes）及 14 directories 的 mtime 落入該區間，`config/settings.json` 為 2,014 bytes、mtime `03:48:10.725Z`，Local Storage、Session Storage、cache、GPU cache 等亦然。mtime 與 probe 時間重疊，不證明由 probe 寫入。metadata evidence 為 mode 0600、SHA-256 `41bbabe1d78676db3a03de5768b1d2f9337740799f033c394d2d0be2dff9507c`。
+- `config/settings.json` 經需求方明確授權只在記憶體解析一次，未保存內容、未輸出秘密值；已知 secret-shaped field 數為 0。與 source defaults 比較：`appLanguage`／`projectFolder`／`importFolder`／`exportFolder` 均相符；AI 欄位中 `enabled`、`provider`、`baseUrl`、`model`、`timeoutSeconds`、`maxRetries`、`consentGrantedAt`、`profiles` 為 non-default，其他檢查欄位相符或為 implicit default；profiles 共 5。去敏 comparison evidence mode 0600、SHA-256 `730bcc1c496d816f523db1aefec470f6eff717d94936787ab755a9130ed284c5`。沒有 pre-probe baseline，故非預設狀態不代表由本次 probe 改變；`server.mjs:464-480` 的正常啟動 migration path 在特定條件可 atomic rewrite settings，但舊內容不可還原。獨立加密 AI-key file 與其他 userData 內容未讀取。
+- 修正：不改應用程式或 security policy。後續診斷不得用 Electron app 的 `--version` 作為無副作用版本探針；改讀 Framework `Info.plist`，啟動 app 時必須指定唯一 userData 並驗證 process group cleanup。
+- 結論：BUG-068 的可重現 UI failure 未成立；`OS_PERMISSION_DENIED` 是過度寬泛的 startup log 分類，矩陣將其與 `/tmp` app location 關聯。實際 macOS deny request 的 policy-level 根因仍未知，不能宣稱已解析 Apple sandbox internals。兩次早期 probes 確實與 userData 檔案 mtime 更新時段重疊，是否改變了 settings 值仍未知；不得宣稱沒有 app-data side effect，也不得依無 baseline 資料覆寫或回復使用者設定。
+
 ### BUG-066：Windows distribution writer fixture 錯誤要求 POSIX evidence mode（2026-10-30；已由 exact-source CI 複驗）
 
 - 現象：Windows workflow `41013406327` 已通過 temp path 與 mode-bit 修正後，在 `scripts/test-macos-signed-canary-distribution.mjs:231` 因 writer fixture 期待 POSIX `0600` 而失敗；該 fixture 後續亦依賴 macOS-only `/usr/bin/zip`。

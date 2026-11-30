@@ -50,8 +50,8 @@
     "node": ">=22.12.0"
   },
   "devDependencies": {
-    "electron": "^43.8.0",
-    "electron-builder": "^26.17.0"
+    "electron": "^43.8.13",
+    "electron-builder": "^26.18.1"
   },
   "build": {
     "appId": "com.offline-subtitle-factory.app",

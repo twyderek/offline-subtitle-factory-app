@@ -1,0 +1,41 @@
+{
+  "schema": "offline-subtitle-factory.electron-builder-26.18.1-build-check.v1",
+  "checkedAt": "2026-11-30T06:28:49.434Z",
+  "package": {
+    "appVersion": "0.52.0",
+    "electronRange": "^43.8.13",
+    "electronBuilderRange": "^26.18.1",
+    "electronBuilderLocked": "26.18.1",
+    "electronBuilderInstalled": "26.18.1"
+  },
+  "validation": {
+    "npmRunCheck": "pass",
+    "productionAudit": {
+      "total": 0,
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0
+    },
+    "runtimeManifestMac": "pass",
+    "runtimeVerifyMac": "pass",
+    "isolatedBuild": {
+      "target": "darwin-arm64",
+      "electron": "43.8.13",
+      "appVersion": "0.52.0",
+      "electronBuilder": "26.18.1",
+      "exitCode": 0,
+      "codeSignDeepStrictVerify": "pass",
+      "distributionIdentity": "null; no Developer ID or notarization claim",
+      "publish": "never",
+      "outputLocation": "unique temporary directory outside repository dist",
+      "outputRetained": true
+    }
+  },
+  "warningsObserved": [
+    "electron-builder reported asar disabled",
+    "electron-builder reported duplicate dependency references"
+  ],
+  "appInstallOrPublishPerformed": false
+}

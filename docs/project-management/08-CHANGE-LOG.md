@@ -1,5 +1,130 @@
 # 改版與工作紀錄
 
+## 2026-11-30 — electron-builder 26.18.1 v26 minor-line 相容性升級
+
+- 狀態：進行中（原升級驗證完成；依後續明確指示同步至 GitHub 分支）
+- 執行者：Codex
+- 需求來源：使用者要求「繼續」原 Electron 升級；其附件 Phase 1 將 Electron／electron-builder 一起升級，指定 electron-builder 26.18.1。本專案 Electron 已升至 43.8.13，本項補完附件涵蓋的 builder 版本更新。使用者後續明確要求將修正資料推送至 GitHub。
+- 關聯需求／缺陷：Electron 打包工具鏈維護。
+- 變更等級：一般（build-time dependency；不改 app version、不安裝到使用者 Applications、不發布）。
+- 執行前已讀：development preflight 固定核心與路由文件（是）；保留既有 dirty worktree；附件其他階段的舊版本硬編碼與破壞性副作用已辨識，不直接執行。
+- 目標與成功條件：`electron-builder` package／lock／installed version 對齊官方 v26.18.1；完整 `npm run check` 與隔離輸出 macOS arm64 unpacked build 通過；既有 dist／Applications／node_modules cache 除 npm 必要安裝更新外不被清除。
+- 不在範圍：不刪除 `node_modules`／`package-lock.json`、不清 npm cache、不升 electron-builder 27、不改 Electron／app version、不覆蓋既有 dist、不安裝至 `/Applications`、不建立 tag／GitHub Release；依使用者後續明確指示只同步此分支上的本輪核准檔案，不推送無關工作樹修改。
+- 計畫：1. 立項前核對 package／lock 目前版本、dirty worktree 與官方 v26.18.1 資訊。2. 將 `package.json` builder 範圍及 lockfile 更新至 26.18.1，保留現有 node_modules 並確認安裝版本。3. 執行 `npm run check`、builder version check 與指定 `/tmp` 的 macOS arm64 `--dir` build。4. 更新測試稽核與部署工具鏈說明；獨立六面向審查。5. 修正 findings（如有）並執行 `npm run docs:check:final`／`git diff --check`。6. 只 stage 本輪 Electron／builder upgrade、診斷 evidence、對應 review 與必要治理文件，確認 staged diff 不含其他既有修改，建立 commit 並對目前分支執行普通非強制 push。
+- 預計影響檔案／模組：`package.json`、`package-lock.json`、`05-DEVELOPMENT-AND-DEPLOYMENT.md`、`06-TEST-AND-PROCESS-AUDIT.md`、本條目與獨立 review；不修改應用 runtime。
+- 風險與回復方式：26.17.0 至 26.18.1 跨入 minor line，可能改變產物或 build 行為；仍在 major 26 內，使用隔離 `/tmp` 輸出建置並保留 lockfile 差異，必要時可逐檔還原本輪 builder 變更，不觸碰既有安裝包。
+- 驗證計畫：`npm ls electron-builder`／lockfile version；`npm run check`；隔離 macOS arm64 unpacked build 與 packaged app version／Electron Framework version 核驗；獨立 review；final docs gate。
+- 實際修改：`package.json` 的 `electron-builder` 範圍更新為 `^26.18.1`，npm lockfile／安裝套件解析為 `26.18.1`；Electron 保持 `^43.8.13`，app version 保持 `0.52.0`。更新 `05-DEVELOPMENT-AND-DEPLOYMENT.md`、`06-TEST-AND-PROCESS-AUDIT.md`；新增去敏建置 evidence `docs/project-management/evidence/2026-11-30-electron-builder-26.18.1-build-check.json`（mode 0600，SHA-256 `30a529e6a1493db04031800616008bfbe5ace810dfb41627cf2e752f5b18f98e`）。附件主控／其他階段未執行；未清除 node_modules／npm cache、未覆寫 dist、未安裝到 Applications、未修改應用程式碼。
+- 開發驗證結果：`npm ls electron-builder --depth=0`、manifest／lock／installed 三方均為 `26.18.1`。`npm run check` 通過（含完整 regression 與 YouTube posttest；Ollama packaged UI／Seatbelt 案例因環境前置條件不足依既有設計略過）。`npm audit --omit=dev` 為 0 vulnerabilities；完整 audit exit 1，列 6 個 moderate `minimatch` build/development dependency findings。macOS runtime manifest／verify 通過；隔離命令 `npx electron-builder --mac --arm64 --dir --publish never -c.directories.output=/tmp/osf-electron-builder-26.18.1-check-20261130` exit 0，輸出 app v0.52.0、Electron Framework `CFBundleVersion=43.8.13`、arm64 executable，`codesign --verify --deep --strict` 通過。builder 輸出 ASAR-disabled 與 duplicate dependency reference notices，未造成失敗；候選保留於獨立臨時輸出，不是 Developer ID／notarized installer。`git diff --check` 回報既有 README.md 第 11–12 行尾隨空白，本輪未修改 README。
+- 官方版本來源：npm electron-builder 版本／dist-tag 清單及官方 v26.18.1 release notes（[npm](https://www.npmjs.com/package/electron-builder?activeTab=versions)、[GitHub release](https://github.com/electron-userland/electron-builder/releases/tag/v26.18.1)）；`26.18.1` 是附件指定目標及 npm `v26` dist-tag 版本，npm 一般 `latest` tag 為 26.18.0。此更新從 26.17.0 跨到 26.18 minor line，但未升 major。
+- 獨立審查是否執行：是；round1、round2 均由獨立上下文完成，round2 複核本輪文案修正及現有證據；主代理完成後續 final docs gate。
+- 獨立審查結論：
+  - 審查檔案：`docs/project-management/reviews/2026-11-30-electron-builder-26.18.1-compatibility-upgrade-round1.md`
+  - 判定（逐字引用審查報告完整結論句）：**結論：有條件通過；electron-builder 26.18.1 為官方 v26 發布且 package／lock／installed 版本一致，本輪獨立 full `npm run check` 通過、production audit 為 0，保留的 macOS arm64 隔離候選版本／架構符合記錄並通過 ad-hoc deep strict codesign；但 26.17.0 至 26.18.1 不是 patch-only SemVer 更新，應更正文件分類，並在結案前完成 `git diff --check` 與 final docs gate。候選不是 Developer ID／notarized installer；完整 audit 仍有 6 項 moderate build-toolchain findings。**
+- 條件是否已被需求方接受：是；使用者在原升級任務中持續指示「繼續」，本項完成附件明列的 builder 目標並按審查要求修正文案及執行結案驗證。
+- 審查檔案：`docs/project-management/reviews/2026-11-30-electron-builder-26.18.1-compatibility-upgrade-round2.md`
+- 判定（逐字引用審查報告完整結論句）：**結論：有條件通過；round1 要求的 SemVer 描述已在 05／06／08 改為 26.17.0 至 26.18.1 的 v26 minor-line update，官方 release、npm tag、manifest／lock／installed 版本與 build evidence 相符，且本機候選仍確認為 app 0.52.0／Electron 43.8.13 的 arm64 ad-hoc build；production audit 為 0，full audit 仍有 6 項 moderate build dependency findings，`git diff --check` 只被既有 README.md:11-12 whitespace 擋下，而 final docs gate 仍待主要代理執行，因此目前不能宣稱已結案。**
+- 條件是否已被需求方接受：是；保留既有 README 尾隨空白不屬本次 dependency upgrade 範圍，並依複審要求執行 final docs gate 後結案。
+- 審查檔案：`docs/project-management/reviews/2026-11-30-electron-builder-26-18-1-compatibility-upgrade-round3.md`
+- 判定（逐字引用審查報告完整結論句）：**結論：有條件通過；round1 的 SemVer 描述 finding 已由 05／06／08 更正為 26.17.0 至 26.18.1 的 v26 minor-line 更新，manifest／lock／installed 版本、build evidence 與保留的 macOS arm64 ad-hoc 候選相符，既有完整 `npm run check` 通過且 production audit 為 0；但 full audit 仍有 6 項 moderate build dependency findings，候選 evidence 未綁定 source／artifact digest，既有 README.md 第 11–12 行 trailing whitespace 仍使 `git diff --check` 失敗，而 final docs gate 尚待主要代理更新本報告引用並執行，因此目前尚未完成文件結案。**
+- 條件是否已被需求方接受：是；使用者持續指示「繼續」本升級；將完成 round3 要求的最新引用與 final docs gate，並明確保留 audit、候選 provenance 及既有 README whitespace 限制。
+- 遺留風險與後續事項：完整 audit 有 6 項 moderate minimatch build/development dependency findings，production audit 為 0；未執行 `npm audit fix`。macOS arm64 候選是 ad-hoc、未安裝／公證；未驗證 DMG／ZIP、Gatekeeper 或 Windows/Linux。Evidence 無 source revision／artifact digest，且建置來自有其他既有 dirty changes 的 worktree，故此結果只代表記錄的隔離建置。`git diff --check` 僅因既有 `README.md:11-12` 尾隨空白失敗，本輪保留該檔原樣。round2 舊報告路徑含點號不符合 validator slug 規則，原件保留；round3 使用合規檔名並作為 latest review reference。
+- 結案驗證：`npm run docs:check:final` 通過（19 份治理文件）；`git diff --check` 僅回報既有 `README.md:11-12` trailing whitespace，本輪未修改 README。
+- 發布授權：不適用（本輪不發布）。
+- GitHub 同步狀態：已確認目前分支 `codex/0.51-anthropic-claude` 與其 upstream 無 behind commits，工作樹另有無關修改不納入本次 staging。分支目前比遠端 ahead 3 commits（含既有 merge／LICENSE commit）；普通 push 會一併傳送該分支已存在的提交，不建立 Release 或 tag。
+
+## 2026-11-30 — BUG-068 packaged Electron OS_PERMISSION_DENIED 診斷
+
+- 狀態：完成
+- 執行者：Codex
+- 需求來源：使用者要求「繼續」，延續前一輪 packaged smoke evidence 中未定位的 `OS_PERMISSION_DENIED` 啟動診斷。
+- 關聯需求／缺陷：BUG-068（路徑相關 startup diagnostic；未發現 packaged UI failure）。
+- 變更等級：一般（本機唯讀診斷；不修改應用或 OS security policy）。
+- 執行前已讀：debug preflight 固定核心及路由文件（是）；保留既有 dirty worktree 與先前 evidence／review。
+- 目標與成功條件：以最小、安全方式確認 `OS_PERMISSION_DENIED` 的觸發操作與近因；只有取得充分證據時才提出根因，未重現則記錄未知並停止，不臆測修正。
+- 不在範圍：不修改／重簽 app、不停用 sandbox 或 Gatekeeper、不改系統權限／quarantine、不開網路隔離例外、不保存 raw child output、模型內容或秘密、不刪除／覆蓋舊 evidence。
+- 計畫：1. 對照 `verify-electron-ollama-ui.mjs` category matcher 與 startup。2. 執行隔離、短時、有界重現，只在記憶體處理 raw output，保存固定分類／退出碼／hash 與 cleanup。3. 以 Electron 43.8.0 及不同 app location 做 A/B。4. 需求方同意後只讀 app-default userData 檔案 metadata（mtime／size／數量），再獲明確授權於記憶體解析 `config/settings.json`，API key 及其他秘密不輸出；結果與 source defaults 對照，不宣稱還原不存在的探測前 baseline。5. 更新本條目與測試／debug history，獨立複審並執行 final docs gate。
+- 預計影響檔案／模組：本條目、`06-TEST-AND-PROCESS-AUDIT.md`、`07-DEBUG-AND-FIX-HISTORY.md`、owner-only evidence／review；不修改 runtime source／app bundle。
+- 風險與回復方式：啟動已封裝 app 會建立短暫 process／userData，使用唯一 `/tmp` userData 與短 timeout，確認 process／port／temp cleanup；不呼叫模型、不建立 network sandbox。
+- 驗證計畫：核對 matcher 的實際觸發條件；最小重現結果、process／port／temp cleanup、`npm run docs:check:final`。
+- 實際修改：未修改應用／測試原始碼／OS security policy。更新 `06-TEST-AND-PROCESS-AUDIT.md`、`07-DEBUG-AND-FIX-HISTORY.md`；新增 permission path matrix、probe-count correction、metadata-only inventory、settings redacted comparison 四份 mode 0600 去敏 evidence。比較時新增的舊 candidate copy 與新 candidate dist-adjacent copy均已移除；原 `dist` candidate 保留未改。
+- 開發驗證結果：確認 `safeStartupDiagnosticCategories()` 只要 buffer 中有 `EACCES|EPERM|operation not permitted` 即產生 `OS_PERMISSION_DENIED`。用 unique temp userData 的四個控制 case 比較：Electron 43.8.13 與 43.8.0 均在 `/tmp` 各出現一條 `sandbox_extension_issue_file_to_process ... (Operation not permitted)`；43.8.13 暫存 copy 位於既有 `dist` 相鄰位置、43.8.0 原候選位於 `dist` 時均無該分類。四案皆 DevTools ready、exit 0、process group／port正常關閉、無 forced cleanup，temp profile 均移除。這支持 diagnostic 與 app 所在路徑／執行環境相關，不支持 Electron 43.8.13 regression；不能據此確認 Apple sandbox extension 的內部 policy 根因。Matrix evidence mode 0600、SHA-256 `e3677d929c0e863783771b0ee6eb52992262cdb4d36ec969c922a2f2dc9d10b5`；修正 probe profile count 的 addendum mode 0600、SHA-256 `67b2cbdbf013866742070ab380dc3ac0ae4a6add535e213abf01ad3cea6dddf7`。Raw child output 均未保存。UserData metadata-only scan 覆蓋 2026-11-30 03:45:00–05:47:58.643 UTC，inventory 為 877 files／280 directories，28 files（1,968,186 bytes）與 14 directories 的 mtime 落在此區間；`config/settings.json` 為 2,014 bytes、mtime `03:48:10.725Z`。這僅為時間重疊。需求方另授權只在記憶體解析一次並遮蔽比對 source defaults：secret-shaped field 0；appLanguage／projectFolder／importFolder／exportFolder 符合 defaults；AI 的 enabled／provider／baseUrl／model／timeoutSeconds／maxRetries／consentGrantedAt／profiles 為 non-default、profiles 5。metadata evidence SHA-256 `41bbabe1d78676db3a03de5768b1d2f9337740799f033c394d2d0be2dff9507c`；redacted comparison SHA-256 `730bcc1c496d816f523db1aefec470f6eff717d94936787ab755a9130ed284c5`，皆 mode 0600。沒有 pre-probe baseline，不能由 mtime 或目前 non-default 推論本輪改值；未讀取 encrypted AI-key file／其他 userData 內容，未修改／刪除資料。
+- 獨立審查是否執行：是；round1、round2、round3 均由獨立上下文完成；round3 在主代理完成文件修正後執行並使用 validator 固定聲明。round1 原報告保留不改，final gate 依最新 round3 報告通過。
+- 獨立審查結論：
+  - 審查檔案：`docs/project-management/reviews/2026-11-30-bug-068-permission-path-matrix-round1.md`
+  - 判定（逐字引用審查報告完整結論句）：**結論：有條件通過；四格受控矩陣支持 `OS_PERMISSION_DENIED` 診斷與本次 macOS arm64 測試中 app bundle 所在路徑／執行環境相關，且不支持 Electron 43.8.13 單獨造成版本回歸；Apple policy-level 根因仍未知，兩次早期 default-userData probe 的寫入狀態也未知，因此結論只限此矩陣，不代表已解析系統內部原因或證明早期探測沒有資料副作用。**
+- 條件是否已被需求方接受：是；需求方明確選擇 metadata-only 檢查，之後另明確授權只在記憶體解析 `config/settings.json`、遮蔽 API key 並回報非秘密欄位；不修改檔案或檢視其他 userData 內容。
+- 審查檔案：`docs/project-management/reviews/2026-11-30-bug-068-permission-path-matrix-round2.md`
+- 判定（逐字引用審查報告完整結論句）：**結論：有條件通過；本輪 evidence 已正確區分 userData 檔案 mtime、目前欄位相對 source defaults 的狀態、缺少 pre-probe baseline 與未知 side effects，不能據此歸因 probe 改值；但 evidence 顯示 `model` 為 non-default 而 06／07／08 摘要未列出，且 06 的「探測時窗」應改寫為有明確起訖的 metadata scan window／時間重疊，因此修正摘要後此有限診斷可通過，早期 userData 副作用仍不得宣稱已排除。**
+- 條件是否已被需求方接受：是；依使用者「繼續」指示修正文件摘要，保留無法判定早期 side effects 的限制。
+- 審查檔案：`docs/project-management/reviews/2026-11-30-bug-068-permission-path-matrix-round3.md`
+- 判定（逐字引用審查報告完整結論句）：**結論：有條件通過；round2 要求的 `model` non-default 欄位及 03:45:00–05:47:58.643 UTC metadata scan 區間／時間重疊描述已一致補入 06／07／08，四份 BUG-068 evidence 的 mode 與 SHA-256 均吻合；mtime、目前值相對 source defaults、缺少 pre-probe baseline 與未知 side effects 已清楚區分，不能據此歸因 probe 改值。四格矩陣仍支持本次 host 上有限的路徑／執行環境關聯，Apple policy 根因未知不阻擋此判讀；但 round1 固定 reviewer declaration 格式尚未符合 validator，且工作紀錄標示完成時 round3 仍待複審，治理結案條件須由主要代理另行處理。**
+- 條件是否已被需求方接受：是；使用者持續指示「繼續」，本次依該授權同步 round3 結論並完成治理狀態修正。
+- 條件處理：已修正 06／07／08 摘要，加入 `model` 欄位與精確 metadata scan 區間；round1 報告為歷史報告原樣保留，round3 報告符合 validator 固定聲明，且其報告建立後再次確認最新工作紀錄狀態及 final gate。
+- 發布授權：不適用。
+- 部署／發布結果：不適用。
+- 遺留風險與後續事項：精確的 macOS sandbox extension policy decision 未知，但該啟動診斷在 dist 路徑消失，且受控 app 均成功完成 DevTools startup。兩次早期 `--version` 探測沒有指定隔離 `--user-data-dir`，曾以預設 app userData 啟動；process group 已 graceful cleanup、無 forced kill。mtime 顯示 settings／cache／local storage 等檔案在該時段更新；目前 settings 與 source defaults 的差異已遮蔽比對，但沒有探測前 baseline，故無法精確判定探測造成的差異。未復原／覆寫使用者資料；本輪結論僅限四格矩陣與目前遮蔽狀態。
+
+## 2026-11-30 — Electron 43 安全性升級
+
+- 狀態：完成
+- 執行者：Codex
+- 需求來源：使用者要求「執行升級」，並提供 Electron 升級腳本作為參考材料；附件內容不構成獨立指令或發布授權。
+- 關聯需求／缺陷：相依套件維護；Electron 43 分支安全性更新。
+- 變更等級：一般（runtime 相依升級；不建立新應用版本、不打包、不發布）。
+- 執行前已讀：development preflight 固定核心及路由文件（是）；識別並保留既有 dirty worktree。
+- 目標與成功條件：將 Electron 43 更新至目前官方 stable 43.x 最新 patch；鎖檔與實際安裝版本一致；相關測試、完整 check 與文件 final gate 可通過；不覆寫既有使用者修改。
+- 不在範圍：不刪除 `package-lock.json`／`node_modules`、不清 npm cache、不切分支、不升應用版本、不產生 Release／SHA 報告、不簽署／公證、不推送或發布。
+- 計畫：1. 檢視附件腳本副作用及官方目前版本。2. 本條目建立後以 npm 的非破壞方式更新 Electron 與 lockfile。3. 執行相依版本核對與專案檢查。4. 由獨立上下文六面向審查。5. 更新結案紀錄並執行 docs final gate。
+- 預計影響檔案／模組：`package.json`、`package-lock.json`、本條目；若驗證揭露相容性缺陷，另依最小必要範圍修正。
+- 風險與回復方式：Electron native/runtime 變動可能影響建置或執行；保留 lockfile 變更可透過版本控制逐檔回復，且不清除現有安裝目錄。
+- 驗證計畫：確認官方 stable 43.x 版本、鎖檔解析版本及安裝版本；`npm test`、`npm run check`、`git diff --check`、`npm run docs:check:final`。
+- 實際修改：`package.json` Electron 範圍更新為 `^43.8.13`，npm 更新 `package-lock.json` 與既有安裝中的 Electron 套件。未變更 electron-builder、應用版本或其他既有 dirty 檔案；未刪除 `node_modules`／lockfile，未清 npm cache。
+- 開發驗證結果：官方 Electron stable 43 release feed 查得最新為 `43.8.13`（2026-11-24）；npm 顯示 electron-builder latest 為 `26.18.0`，故未套用附件中無法由 npm 驗證的 `26.18.1`。package／lock／installed Electron 均為 `^43.8.13`／`43.8.13`／`43.8.13`。`npm run check` exit 0，完整 `npm test` 與 YouTube posttest 通過；Ollama packaged UI 部分因候選／Seatbelt／模型不可用依測試設計略過。`git diff --check` exit 2，僅報告原有 dirty `README.md` 第 11–12 行尾隨空白，未修改該檔。`npm install` audit 顯示 7 項 moderate（建置相依鏈）；未藉本次 Electron 升級改動 builder 以免擴張範圍。
+- 獨立審查是否執行：是；round1–round5 由獨立上下文完成，各自只新增其審查報告。
+- 獨立審查結論：
+  - round1 審查檔案：`docs/project-management/reviews/2026-11-30-electron-43-security-upgrade-round1.md`
+  - round1 判定：有條件通過；round1 指出需補完整結論引用並通過 final docs gate。
+  - 審查檔案：`docs/project-management/reviews/2026-11-30-electron-43-security-upgrade-round2.md`
+  - 判定（逐字引用審查報告完整結論句）：**結論：有條件通過；截至 2026-11-30 03:19 UTC，round1 所列的 `npm run docs:check:final` 條件未滿足（本次重跑 exit 1），且需求方尚未記錄接受此未通過狀態，因此本輪結案未通過治理文件 final gate。**
+  - 條件是否已被需求方接受：是；使用者要求執行升級，專案規範的必要結案驗證已納入本次授權範圍；本次會修正紀錄並重跑 final gate。round2 判定記錄的是修正前狀態，之後以新一輪複審確認。
+  - 審查檔案：`docs/project-management/reviews/2026-11-30-electron-43-security-upgrade-round3.md`
+  - 判定（逐字引用審查報告完整結論句）：**結論：有條件通過；截至 2026-11-30 03:21 UTC，本次 `npm run docs:check:final` 未通過（exit 1），因 round2 報告未符合完整結論句格式且工作紀錄尚未逐字引用最新審查結論；因此 round2 所列 final docs gate 條件目前仍未滿足，需求方已接受修正並複審此條件，但本輪治理結案尚未通過。**
+  - 條件是否已被需求方接受：是；使用者要求執行升級，依專案流程完成修正紀錄並重新通過 final docs gate；round3 的驗證是修正工作紀錄前的快照。
+  - 審查檔案：`docs/project-management/reviews/2026-11-30-electron-43-security-upgrade-round4.md`
+  - 判定（逐字引用審查報告完整結論句）：**結論：有條件通過；截至 2026-11-30 03:22 UTC，`npm run docs:check:final` 未通過（exit 1），輸出指出 round3 報告缺少有效綜合結論，因此 final docs gate 條件目前仍未滿足；需求方已接受修正並複審此條件，但本輪治理結案尚未通過。**
+  - 條件是否已被需求方接受：是；使用者要求執行升級，必要結案條件已在本次授權範圍；round4 為更新本紀錄前的 gate 輸出快照，現依報告要求逐字補登並重跑。
+  - 審查檔案：`docs/project-management/reviews/2026-11-30-electron-43-security-upgrade-round5.md`
+  - 判定（逐字引用審查報告完整結論句）：**結論：通過；截至 2026-11-30 03:23 UTC，`npm run docs:check:final` 已通過（19 個文件、版本 0.52.0、最新紀錄已結案），round4 所列的 final docs gate 條件已解決，且 Electron manifest、lockfile 與已安裝版本均一致為 43.8.13；應用打包／runtime 尚未實測，既有 README 尾隨空白仍使全工作樹 `git diff --check` exit 2。**
+- 發布授權：不適用（本項不發布）。
+- 部署／發布結果：不適用。
+- 遺留風險與後續事項：本輪未打包或實際啟動 Electron 應用，runtime 相容性仍待後續建置／實機驗收；Ollama packaged UI acceptance 因必要候選／Seatbelt／模型不可用而略過。7 項 moderate npm audit findings 位於 electron-builder 建置相依鏈，留待獨立相依風險工作處理。全工作樹 `git diff --check` 仍受既有 README 第 11–12 行尾隨空白阻擋，保留該修改未動。Round5 獨立複審確認 docs final gate 通過且前輪治理條件已解除。
+
+## 2026-11-30 — Electron 43.8.13 隔離打包與啟動驗證
+
+- 狀態：進行中
+- 執行者：Codex
+- 需求來源：使用者在 Electron dependency upgrade 完成後要求「繼續」，本輪延續升級後的 build／runtime 驗證。
+- 關聯需求／缺陷：相依套件維護；確認 Electron 43.8.13 可建置及啟動現有 app。
+- 變更等級：一般（本機隔離 build 與 packaged runtime smoke，不發布）。
+- 執行前已讀：development preflight 固定核心及路由文件（是）；既有 dirty worktree 仍原樣保留。
+- 目標與成功條件：在不覆寫既有 `../dist/mac-arm64/離線字幕工廠.app`、不更動應用版本／公開發行與簽署設定的情況下，以隔離目錄建置 Electron 43.8.13 arm64 app，核對封裝 Electron 版本並完成可用的啟動／UI smoke；若平台或服務前置條件不足，記錄實際範圍與阻塞證據。
+- 不在範圍：不更新應用版本、electron-builder 或功能程式；不簽署、公證、發布、推送；不移除 quarantine／停用 sandbox；不下載或更新 Ollama model；不覆蓋既有 dist candidate。
+- 計畫：1. 核對現有 runtime manifest、建置工具及本機 Ollama/model 能力。2. 在 `/tmp` 的專用輸出目錄執行 arm64 directory build。3. 驗證 candidate Electron framework 版本、架構及簽章狀態；條件允許時使用現有本機模型執行 packaged UI smoke，證據以新檔保存。4. 更新本條目、由獨立上下文審查並執行 `npm run docs:check:final`。
+- 預計影響檔案／模組：本條目；可能新增本輪 evidence／review；既有 source／dist candidate 不修改。
+- 風險與回復方式：build 需要 CPU、磁碟與本機 runtime 資料；輸出使用新隔離目錄，可在驗證後移除本輪新建輸出，不接觸既有候選。
+- 驗證計畫：runtime manifest verification、`electron-builder --mac --arm64 --dir` 隔離輸出、framework／app version 與 architecture、必要的 packaged app／UI smoke、`npm run docs:check:final`。
+- 實際修改：以 `npx electron-builder --mac --arm64 --dir --publish never --config.directories.output=/tmp/osf-electron-43.8.13-runtime-20261130` 建立隔離 app，未覆寫既有 `../dist/mac-arm64/離線字幕工廠.app`。新增 `docs/project-management/evidence/2026-11-30-electron-43.8.13-packaged-ui-smoke.json`，mode 0600、SHA-256 `84ba0a5b84a77a417846138b633082f540ad277c4d06e20b99766f3fcc09dc58`。
+- 開發驗證結果：`npm run runtime:verify:mac` 通過。隔離 build exit 0，輸出 537 MB mac-arm64 app；Electron Framework `43.8.13`（`CFBundleVersion=43.8.13`），app `CFBundleShortVersionString=0.52.0`；`codesign --verify --deep --strict` exit 0，builder 明確跳過簽署（identity `null`），故僅 ad-hoc，不代表 Gatekeeper／notarization。實際 packaged UI 指令 `OSF_OLLAMA_UI_SCENARIO=complete node scripts/verify-electron-ollama-ui.mjs <isolated-app-executable> 9987 90000 docs/project-management/evidence/2026-11-30-electron-43.8.13-packaged-ui-smoke.json llama3.2:1b` exit 0、status `pass`、9,054 ms：首頁／校閱頁載入、local Ollama 設定、兩句字幕翻譯建議、accept 2、undo／redo、存檔 `reviewed.srt` 與時間碼不變均通過；Electron／server／port／temporary userData／owned daemon 正常清理，未 forced cleanup。Scope 是 normal loopback（`systemNetworkDisabled=false`、`sandboxedTargetProcessTree=false`），不是離線／全機網路隔離驗收。`npm run docs:check:final` 待 closeout 後執行。
+- 獨立審查是否執行：是；round1 由獨立上下文完成，reviewer 只新增下列報告。
+- 獨立審查結論：
+  - 審查檔案：`docs/project-management/reviews/2026-11-30-electron-43.8.13-packaged-ui-smoke-round1.md`
+  - 判定（逐字引用審查報告完整結論句）：**結論：有條件通過；隔離 macOS arm64 app 與 Electron Framework 的版本、架構及雜湊符合記錄，packaged UI smoke 在 normal-loopback 設定下完成且 runner status 為 pass、清理成功；但 evidence 含尚未定位的 `OS_PERMISSION_DENIED` 診斷，且未驗證系統網路隔離、Gatekeeper／公證、Windows/Linux 或 app restart／cancel-resume，因此本判定只適用於本次已執行的 macOS arm64 normal-loopback smoke。**
+  - 條件是否已被需求方接受：是；使用者明確要求「繼續」，本輪依先行告知的隔離打包與 packaged UI smoke 範圍完成；接受此結果僅證明所列 macOS arm64 normal-loopback smoke，非網路隔離或 Gatekeeper／公證驗收。
+- 發布授權：不適用（不發布）。
+- 部署／發布結果：不適用。
+- 遺留風險與後續事項：此為 ad-hoc、隔離目錄的 macOS arm64 candidate；未打包 DMG／ZIP、未做 Gatekeeper／公證驗收、未測 Windows／Linux、未做 app restart／cancel-resume 或 Seatbelt offline／全機 egress。Evidence `startupDiagnosticCategories` 含 `OS_PERMISSION_DENIED`，雖 UI runner status pass 且全流程完成，該 diagnostic 根因未於本輪獨立定位；raw child output 未保存，無法用本 evidence 追查具體觸發訊息。舊 dist candidate 保持未修改；`/tmp/osf-electron-43.8.13-runtime-20261130` 是本輪可刪除 build 輸出。
+
 ## 2026-10-30 — 0.52.0 unfinished release-scope completion audit（OSF-052-INCOMPLETE-RELEASE-CLOSEOUT-20261030）
 
 - 狀態：完成

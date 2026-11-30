@@ -1,5 +1,22 @@
 # 功能測試與流程稽核
 
+## 2026-11-30 electron-builder 26.18.1 v26 minor-line upgrade validation
+
+- `npm ls electron-builder --depth=0` reports `26.18.1`; `package.json` range is `^26.18.1`, lockfile resolves `26.18.1`; Electron remains `43.8.13`, app version remains `0.52.0`.
+- `npm run check` passed, including the full project regression suite and YouTube posttest. Ollama packaged UI/Seatbelt cases were skipped by their existing environment preconditions. `npm audit --omit=dev` reports 0 production vulnerabilities; npm's full install audit reported 6 moderate findings in the development/build dependency graph.
+- `npm run runtime:manifest:mac` and `npm run runtime:verify:mac` passed. `npx electron-builder --mac --arm64 --dir --publish never -c.directories.output=/tmp/osf-electron-builder-26.18.1-check-20261130` exited 0. The isolated app reports version 0.52.0, Electron Framework `CFBundleVersion=43.8.13`, arm64 executable, and `codesign --verify --deep --strict` passes. No app was installed and publish was disabled. Candidate remains in its isolated temporary output directory.
+- Builder output included ASAR-disabled and duplicate dependency references notices; these did not fail the build. No ASAR or signing configuration change was made. Evidence JSON is mode 0600, SHA-256 `30a529e6a1493db04031800616008bfbe5ace810dfb41627cf2e752f5b18f98e`.
+- This is a 26.17.0 → 26.18.1 minor-line update within major 26, not a patch-only SemVer update. Full audit reports 6 moderate `minimatch` findings from development/build dependency paths; production audit is 0. No `npm audit fix` was run.
+
+## 2026-11-30 BUG-068 packaged Electron OS_PERMISSION_DENIED path matrix
+
+- 在隔離 userData 下使用相同 Electron launch shape 對照 43.8.13／43.8.0 與 `/tmp`／既有 `dist` 相鄰位置。兩個版本位於 `/tmp` 時均捕捉 `sandbox_extension_issue_file_to_process ... Operation not permitted` 分類；43.8.13 移到 `dist` 相鄰位置及既有 43.8.0 candidate 位於 `dist` 時皆不捕捉。
+- 四個 matrix case 的 DevTools 均 ready、app exit 0、process group 關閉、temporary userData 移除且未 forced cleanup。此支持路徑／執行環境關聯，不支持 Electron 43.8.13 regression；UI smoke 原流程亦 status `pass`。
+- 去敏 evidence `docs/project-management/evidence/2026-11-30-bug-068-permission-path-matrix.json` mode 0600、SHA-256 `e3677d929c0e863783771b0ee6eb52992262cdb4d36ec969c922a2f2dc9d10b5`；probe profile 計數更正 `.../2026-11-30-bug-068-permission-path-matrix-correction.json` mode 0600、SHA-256 `67b2cbdbf013866742070ab380dc3ac0ae4a6add535e213abf01ad3cea6dddf7`。Raw child output 未保存。
+- 兩次早期 `--version` probe 使用 app-default userData；process group 已 graceful cleanup。metadata evidence 的掃描觀察區間為 2026-11-30 03:45:00–05:47:58.643 UTC；在該區間內有 28 regular files（1,968,186 bytes）及 14 directories 的 mtime 落入觀察區間，包括 `config/settings.json`（2,014 bytes，mtime `03:48:10.725Z`）、Local/Session Storage、GPU/WebGPU cache 及 Chromium cache。這是時間重疊，不證明由 probes 寫入。mode 0600 evidence `docs/project-management/evidence/2026-11-30-bug-068-userdata-metadata-only.json`，SHA-256 `41bbabe1d78676db3a03de5768b1d2f9337740799f033c394d2d0be2dff9507c`。
+- 在需求方明確授權下，`config/settings.json` 僅被 read 一次並在記憶體內比對 source defaults；未記錄原始 JSON、字串值或秘密。已知 secret-shaped 欄位數 0；四項 general settings 與 defaults 相符，AI 欄位 `enabled`、`provider`、`baseUrl`、`model`、`timeoutSeconds`、`maxRetries`、`consentGrantedAt`、`profiles` 為 non-default、5 profiles。mode 0600 去敏報告 `docs/project-management/evidence/2026-11-30-bug-068-settings-redacted-comparison.json`，SHA-256 `730bcc1c496d816f523db1aefec470f6eff717d94936787ab755a9130ed284c5`。
+- 沒有 pre-probe baseline，mtime 只能證明檔案於時窗更新，non-default 只能證明目前值不同於 source default；兩者不能證明值由探測改變。未讀取加密 AI-key file 或其他 userData 內容、未修改／刪除檔案。受控矩陣使用獨立 temporary profile；不涵蓋系統 network isolation、Gatekeeper/notarization 或 security-extension 內部根因。
+
 ## 2026-10-30 Windows 0.52.0 unsigned preview workflow closeout
 
 - Exact-source Windows workflow run `41013639786`（HEAD `539d8804265fb1d1738abf205629013bfc4f382a`）完整成功：source／offline runtime、source／FFmpeg regression、unsigned preview package、packaged renderer／install lifecycle、archive／SHA-256 與 artifact upload 均通過；Authenticode-signed step 依未提供憑證而 skipped，不能宣稱 Windows signed package。
