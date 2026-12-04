@@ -1,5 +1,30 @@
 # 軟體開發與部署
 
+## 雙機協作
+
+**首次對齊。** Windows x64 與 Apple Silicon Mac 各保留獨立 clone。兩台先執行 `git status --short --branch`，核對 origin 指向同一儲存庫。已有修改時，各自以不同任務分支保存，逐檔確認後提交，再以 PR 整合到 main。不要用同步磁碟或複製資料夾覆蓋另一台的工作樹。兩台各自安裝相同且符合 package.json engines 的 Node 與 npm，以 `npm ci` 還原 lockfile。下載的 runtime、模型、node_modules、個人設定及建置輸出留在各機。維持既有換行，Shell 腳本使用 LF，跨平台換行政策若須調整，另開專門 PR。
+
+**分支開發。** 工作樹乾淨後，從最新整合分支開始。以下以字幕匯出任務為例。
+
+```sh
+git fetch origin
+git switch -c codex/subtitle-export origin/main
+npm run project:preflight -- --type=development
+```
+
+依任務選擇 preflight 類型，先建立工作條目再改檔。兩台並行時各用不同任務分支。若都要改相同模組、套件依賴或 lockfile，先分配負責人與合併順序。
+
+**換機交接。** 原機選取本任務變更提交，執行 `git push -u origin HEAD` 及 `git rev-parse HEAD`，留下「分支｜完整 SHA｜已驗證項目｜下一步｜接手端」。推送成功才移交寫入權。stash 僅存於原機。接手端確認工作樹乾淨，執行 `git fetch origin`。首次接手使用 `git switch --track origin/codex/subtitle-export`，已有本地分支則使用 `git switch codex/subtitle-export` 和 `git pull --ff-only`。核對 HEAD 等於交接 SHA 再修改。若無法快轉或 SHA 不符，先保留本地提交並核對雙方歷史，協調整合後重新交接，禁止以強推或硬重設取代整合。
+
+**雙平台驗證。** 僅協助測試的電腦在乾淨工作樹 fetch 後執行 `git switch --detach <候選完整SHA>`（以實值代入）。共用功能在兩台各執行 `npm ci`、`npm run check`。涉及轉錄、路徑或封裝時，在對應系統準備 runtime，Windows 用 `npm run runtime:verify`，Mac 用 `npm run runtime:verify:mac`。封裝變更須用各平台候選實測 Windows Setup／Portable、macOS DMG／ZIP 的開啟與主要流程，例如以含空格路徑的短音檔轉出可讀 SRT。純文件變更核對連結、指令與治理檢查即可。每台在同一 PR 留下以下紀錄，略過或失敗的項目附原因。
+
+| 平台與架構 | 完整 SHA | Node／npm | 指令或操作 | 結果與略過項目 |
+|---|---|---|---|---|
+| Windows x64 | | | | |
+| macOS arm64 | | | | |
+
+**PR 合併。** 任務負責人以 main 為基底開 PR，附需求、變更範圍、測試紀錄與剩餘風險。若 main 已前進，在任務分支執行 `git fetch origin`、`git merge origin/main`。治理紀錄衝突需保留雙方工作條目與原始審查報告。解決衝突後推送新 SHA，依變更範圍重跑驗證，兩台的結果須對應最終候選。依 AGENTS.md 完成獨立審查、修正與 `npm run docs:check:final`，必要驗證失敗或證據缺漏時保留 PR 等待處理。合併後兩台切回 main，以 `git pull --ff-only` 更新再開下一項任務。建議管理者將 main 設為須經 PR 與必要檢查且禁止強推。日常 PR 以 SHA 追蹤，版本號、tag 及 Release 依發布流程辦理。
+
 ## 支援環境
 
 - Node.js 22.12.0 以上；CI 目前使用 Node.js 22。Electron 43 的安裝工具鏈不再支援 Node 20。
