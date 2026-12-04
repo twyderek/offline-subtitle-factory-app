@@ -1,5 +1,9 @@
 # 專案協作規範
 
+## Windows／macOS 雙機協作
+
+兩台使用獨立 clone，以 `origin/main` 整合，每項任務使用一條短期 `codex/` 分支。同一分支同時只由一台寫入。換機前提交並推送，接手端核對完整 commit SHA 後接手。跨平台變更須以同一候選 SHA 在兩台驗證，經 PR 審查合併。操作指令、分歧處理與 PR 證據格式見[開發文件的雙機協作章節](docs/project-management/05-DEVELOPMENT-AND-DEPLOYMENT.md#雙機協作)。
+
 ## 任務開始
 
 1. 先判定任務類型：`general`、`governance`、`requirements`、`development`、`debug`、`release`；不確定時用 `full`。
