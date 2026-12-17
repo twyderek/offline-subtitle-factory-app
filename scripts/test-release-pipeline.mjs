@@ -147,7 +147,8 @@ try {
 
   const apiPaths = {
     tag: `repos/example/offline-subtitle-factory-app/commits/${tag}`,
-    release: `repos/example/offline-subtitle-factory-app/releases/tags/${tag}`,
+    list: 'repos/example/offline-subtitle-factory-app/releases?per_page=10&page=1',
+    release: 'repos/example/offline-subtitle-factory-app/releases/42',
   };
   const localReleaseAssets = fs.readdirSync(output).map((name) => {
     const bytes = fs.readFileSync(path.join(output, name));
@@ -166,6 +167,10 @@ try {
       ghApi(apiPath) {
         calls.push(apiPath);
         if (apiPath === apiPaths.tag) return { status: 0, stdout: JSON.stringify({ sha: resolvedTagSha }), stderr: '' };
+        if (apiPath === apiPaths.list) {
+          if (releaseResult.status && !releaseResult.stderr.includes('404')) return releaseResult;
+          return { status: 0, stdout: JSON.stringify(releaseResult.status ? [] : [{ id: 42, tag_name: tag }]) };
+        }
         if (apiPath === apiPaths.release) return releaseResult;
         throw new Error(`Unexpected GitHub API path: ${apiPath}`);
       },
@@ -180,7 +185,7 @@ try {
   };
   const absentApi = mockGhApi();
   assert.match(runReleaseDraftChecker({ ...baseEnvironment, RELEASE_CHECK_MODE: 'assert-absent' }, absentApi.ghApi), /draft creation may proceed/);
-  assert.deepEqual(absentApi.calls, [apiPaths.tag, apiPaths.release]);
+  assert.deepEqual(absentApi.calls, [apiPaths.tag, apiPaths.list]);
   for (const mode of ['assert-absent', 'verify-draft']) {
     const failingTagApi = mockGhApi();
     failingTagApi.ghApi = (apiPath) => {
@@ -194,7 +199,12 @@ try {
   assert.throws(() => runReleaseDraftChecker({ ...baseEnvironment, RELEASE_CHECK_MODE: 'assert-absent' }, failedAbsenceApi.ghApi), /Could not confirm/);
   const draftApi = mockGhApi({ releaseResult: { status: 0, stdout: JSON.stringify(releasedraft), stderr: '' } });
   assert.match(runReleaseDraftChecker({ ...baseEnvironment, RELEASE_CHECK_MODE: 'verify-draft' }, draftApi.ghApi), /Draft Release verified/);
-  assert.deepEqual(draftApi.calls, [apiPaths.tag, apiPaths.release]);
+  assert.deepEqual(draftApi.calls, [apiPaths.tag, apiPaths.list, apiPaths.release]);
+  assert.throws(() => runReleaseDraftChecker({ ...baseEnvironment, RELEASE_CHECK_MODE: 'assert-absent' }, draftApi.ghApi), /already exists/);
+  const pageTwo = (url) => url === apiPaths.list
+    ? { status: 0, stdout: JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ id: i+1, tag_name: 'old' + i }))) }
+    : draftApi.ghApi(url.replace('page=2', 'page=1'));
+  assert.throws(() => runReleaseDraftChecker({ ...baseEnvironment, RELEASE_CHECK_MODE: 'assert-absent' }, pageTwo), /already exists/);
   for (const mode of ['assert-absent', 'verify-draft']) {
     const movedTagApi = mockGhApi({ resolvedTagSha: 'b'.repeat(40) });
     assert.throws(() => runReleaseDraftChecker({ ...baseEnvironment, RELEASE_CHECK_MODE: mode }, movedTagApi.ghApi), /no longer resolves/);
@@ -230,7 +240,7 @@ try {
     });
     const absentCli = runWithFakeGh('assert-absent', {
       [apiPaths.tag]: { status: 0, stdout: JSON.stringify({ sha }), stderr: '' },
-      [apiPaths.release]: { status: 1, stdout: '', stderr: 'HTTP 404: Not Found' },
+      [apiPaths.list]: { status: 0, stdout: '[]', stderr: '' },
     });
     assert.equal(absentCli.status, 0, absentCli.stderr);
     const movedCli = runWithFakeGh('verify-draft', {

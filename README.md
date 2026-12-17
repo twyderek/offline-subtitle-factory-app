@@ -1,5 +1,9 @@
 # 離線字幕工廠
 
+## 0.60.1 ECMX 分頁索引修正
+
+在校閱頁選「匯入分頁索引」，直接選取 ECMX 原始 config.js，預覽頁界並確認後即可匯出分頁字幕。支援字串形式的毫秒和縮排。詳見 [更新與安裝限制](RELEASE-NOTES-0.60.1.md) 與 [GitHub 發行頁](https://github.com/twyderek/offline-subtitle-factory-app/releases)。
+
 ## 0.52.0：YouTube 私人影片與字幕上傳
 
 0.52.0 的 GitHub 發行範圍為 macOS Apple Silicon（arm64）。Windows 版未納入本次發布，因為尚未完成此版封裝及實機驗收。

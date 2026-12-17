@@ -8,7 +8,7 @@ function runGhApi(apiPath) {
   return spawnSync('gh', ['api', apiPath], {
     encoding: 'utf8',
     windowsHide: true,
-    maxBuffer: apiPath.includes('/releases/tags/') ? 8 * 1024 * 1024 : 1024 * 1024,
+    maxBuffer: apiPath.includes('/releases') ? 16 * 1024 * 1024 : 1024 * 1024,
   });
 }
 

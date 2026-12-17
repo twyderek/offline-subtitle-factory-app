@@ -26,6 +26,17 @@ assert.equal(parsed.durationMismatch, false);
 assert.equal(parseEcmxPageIndex(`\uFEFF${sample}`, { sourceDuration: 34 }).pages.length, 4, '應接受 UTF-8 BOM');
 assert.equal(parseEcmxPageIndex(sample, { sourceDuration: 35 }).durationMismatch, true, '宣告與實際時長差異須回報');
 
+const parseRows = (index) => parseEcmxPageIndex('var config = ' + JSON.stringify({ title: 'x', duration: 10, index }), { sourceDuration: 10 });
+const stringRows = parseRows([{ time: '-1' }, { time: '0', indent: '0' }, { time: '5000', indent: '1' }]);
+assert.deepEqual(stringRows, parseRows([{ time: -1 }, { time: 0, indent: 0 }, { time: 5000, indent: 1 }]));
+for (const invalid of ['', ' ', '1e2', '0x10', '2ms', '1.2', '9007199254740992', false, []]) {
+  assert.throws(() => parseRows([{ time: invalid }]), /時間無效/);
+  assert.throws(() => parseRows([{ time: 0, indent: invalid }]), /縮排值無效/);
+}
+assert.throws(() => parseRows([{ time: '0' }, { time: 0 }]), /遞增/);
+assert.throws(() => parseRows([{ time: '10000' }]), /超出/);
+assert.throws(() => parseRows([{ time: '0', indent: '1001' }]), /縮排值無效/);
+
 for (const source of [
   `var config = {"title":"x","duration":10,"index":[{"time":0}]}; alert(1);`,
   `var config = {"title":"x","duration":10,"index":[{"time":0}]}; var config = {};`,
