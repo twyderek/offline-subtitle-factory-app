@@ -1,5 +1,8 @@
 # 功能測試與流程稽核
 
+2026-12-17 最新進度（取代下方建置前快照）｜PR #19 已合併。v0.60.0 指向 774d361，建置 49973143888 因 macOS 14 不支援及 Windows FFmpeg 下載 HTTP 503 失敗。PR #20 改用 macOS 15 與 Gyan GitHub 同 SHA-256 檔案。尚未公開，待確認標籤來源後重建。
+
+
 ## 2026-12-17 FR-028 v0.60.0 驗證紀錄（PR #18 已合併，跨平台 Release 待完成）
 
 - focused `node scripts/test-page-subtitle-export.mjs` 通過 parser、惡意尾碼／非法 JSON 拒絕、頁界正規化、裁切映射、雙語 cue 切分、檔名、安全保存、寫入失敗復原及 stale staging 清理。

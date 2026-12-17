@@ -1,5 +1,8 @@
 # 目前專案狀態
 
+2026-12-17 最新進度（取代下方建置前快照）｜PR #19 已合併。v0.60.0 指向 774d361，建置 49973143888 因 macOS 14 不支援及 Windows FFmpeg 下載 HTTP 503 失敗。PR #20 改用 macOS 15 與 Gyan GitHub 同 SHA-256 檔案。尚未公開，待確認標籤來源後重建。
+
+
 ## v0.60.0 FR-028 發布候選（2026-12-17）
 
 - `package.json`／`package-lock.json` 目標版號已更新為 0.60.0；功能在校閱頁新增 ECMX `config.js` 分頁索引確認與逐頁雙語 SRT 匯出。

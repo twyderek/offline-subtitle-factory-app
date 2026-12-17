@@ -1,5 +1,8 @@
 # 專案發展歷程
 
+2026-12-17 最新進度（取代下方建置前快照）｜PR #19 已合併。v0.60.0 指向 774d361，建置 49973143888 因 macOS 14 不支援及 Windows FFmpeg 下載 HTTP 503 失敗。PR #20 改用 macOS 15 與 Gyan GitHub 同 SHA-256 檔案。尚未公開，待確認標籤來源後重建。
+
+
 本文件記錄經查證的版本里程碑；細節與原始證據保留在 `RELEASE-NOTES-*.md`、`FINAL-VERSION-LOG.md` 與 `NEXT-VERSION-FIX-LOG.md`。
 
 | 版本／日期 | 里程碑 | 主要驗證／備註 |
