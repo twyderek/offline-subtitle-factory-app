@@ -3,6 +3,8 @@
 ## 2026-12-17 — FR-028 ECMX 分頁字幕匯出實作與 v0.60.0 發布
 
 - 狀態：進行中
+- 49978078237 兩平台 runtime 通過。Windows CRLF 造成 workflow 斷言失敗，macOS Python mock 在 SIGTERM handler 登記前已提示可取消。沿用 preview 的 LF 設定，加入明確就緒訊號，再跑完整檢查與複審。
+- 需求方明確同意維持 v0.60.0，移動標籤至修正後的版本，通過檢查後直接發佈。PR #20 合併後以 lease 將標籤由 774d361 更新至 24951fb22f886275e3e24cf26207d3055876a701，執行 49978078237。
 
 2026-12-17 最新進度（取代下方建置前快照）｜PR #19 已合併。v0.60.0 指向 774d361，建置 49973143888 因 macOS 14 不支援及 Windows FFmpeg 下載 HTTP 503 失敗。PR #20 改用 macOS 15 與 Gyan GitHub 同 SHA-256 檔案。尚未公開，待確認標籤來源後重建。
 - 審查檔案：`docs/project-management/reviews/2026-12-17-fr-028-v060-round7.md`（綜合判定）「結論：有條件通過。」
