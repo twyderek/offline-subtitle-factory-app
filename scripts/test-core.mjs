@@ -795,7 +795,7 @@ try {
   fs.writeFileSync(path.join(whisperPythonCancelWorking, 'whisper-python-mock'), 'yes');
   fs.writeFileSync(path.join(whisperPythonCancelWorking, 'whisper-python-mock-delay'), 'yes');
   await api(`/api/jobs/${whisperPythonCancelJob.jobId}/start`, { method: 'POST' });
-  await waitForFile(path.join(whisperPythonCancelWorking, 'whisper-python-child-started'), 15000);
+  await waitForFile(path.join(whisperPythonCancelWorking, 'whisper-python-handler-ready'), 15000);
   assert.equal((await api(`/api/jobs/${whisperPythonCancelJob.jobId}/cancel`, { method: 'POST' })).status, 202);
   const whisperPythonCancellingResponse = await api(`/api/jobs/${whisperPythonCancelJob.jobId}/status`);
   const whisperPythonCancelling = await whisperPythonCancellingResponse.json();

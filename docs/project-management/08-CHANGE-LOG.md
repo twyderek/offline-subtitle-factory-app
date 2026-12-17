@@ -3,8 +3,10 @@
 ## 2026-12-17 — FR-028 ECMX 分頁字幕匯出實作與 v0.60.0 發布
 
 - 狀態：進行中
+- 49978078237 兩平台 runtime 通過。Windows CRLF 造成 workflow 斷言失敗，macOS Python mock 在 SIGTERM handler 登記前已提示可取消。沿用 preview 的 LF 設定，加入明確就緒訊號，再跑完整檢查與複審。
+- 需求方明確同意維持 v0.60.0，移動標籤至修正後的版本，通過檢查後直接發佈。PR #20 合併後以 lease 將標籤由 774d361 更新至 24951fb22f886275e3e24cf26207d3055876a701，執行 49978078237。
 
-2026-12-17 最新進度（取代下方建置前快照）｜PR #19 已合併。v0.60.0 指向 774d361，建置 49973143888 因 macOS 14 不支援及 Windows FFmpeg 下載 HTTP 503 失敗。PR #20 改用 macOS 15 與 Gyan GitHub 同 SHA-256 檔案。尚未公開，待確認標籤來源後重建。
+2026-12-17 首次建置歷史紀錄｜PR #19 已合併。v0.60.0 指向 774d361，建置 49973143888 因 macOS 14 不支援及 Windows FFmpeg 下載 HTTP 503 失敗。PR #20 改用 macOS 15 與 Gyan GitHub 同 SHA-256 檔案。尚未公開，待確認標籤來源後重建。
 - 審查檔案：`docs/project-management/reviews/2026-12-17-fr-028-v060-round7.md`（綜合判定）「結論：有條件通過。」
 
 - PR #19 合併後首次建置 49973143888（774d361）來源驗證通過，GitHub 拒絕 macos-14。改用 macos-15，檢查 Windows 結果後由同一修正版重建雙平台。
@@ -29,7 +31,7 @@
 - round1 修正回應：F-001 已將數值 limits 與結果 maps 改為不同名稱，新增多檔／欄位／1 MiB 大小超限 API 測試，並讓錯誤訊息依端點上限顯示；F-002 由 `review-timeline.json` 記錄時間基準，還原前先按套用中的 trim plan 加回 In，新增雙向純函式及完整 API 回歸。round2 另建議隔離測試來源 marker 與兩種保存路徑；已新增三條獨立 trim/save/restore 情境，round3 確認覆蓋缺口關閉。round4 F-006 已由主要代理在所有分頁字幕 storage path 加入 canonical job-root／逐層 symlink guard，並於 focused tests 加入 `review-output`、`page-subtitles`、`exports`、`.staging` link cases；round5 確認靜態父層 symlink 情境關閉。R-01 低度 TOCTOU residual 保留，Windows junction runner 分支待 workflow 實測。
 - 本輪文件檢查結果：狀態文件依 GitHub PR #18 即時 merge metadata 與 `Release Build` workflow 清單更新，並將 04 版本歷程、06 稽核與本工作條目同步；`npm run docs:check`（19 份治理文件）及 `git diff --check` 均 exit 0。round6 已完成，見 PR #19。產品程式與 Release 資產不在本次文件差異內。
 - 發布授權：需求提出者於 2026-12-17 在本次對話明確回覆「接受上述風險，通過其餘檢查後公開」，同意在真實 ECMX 匯入及雙平台乾淨實機未驗收、建置依賴有 12 中度及 1 高度風險下，於雙平台建置、獨立審查及資產校驗通過後公開 v0.60.0。使用者於 2026-12-17 明確要求「幫我發佈版本到 0.60」；簽章風險援引有效常設授權 `AUTH-2026-07-23-01`（Windows Authenticode 未簽章、macOS Developer ID／公證未完成）。該常設授權不涵蓋未完成的核心測試、獨立審查、checksum／資產核對或未實機驗收；本次須先完成可行驗證並在發布前記錄實際殘餘風險，不將缺失檢查推定為已核准。
-- 部署／發布結果：PR #18 已合併至 `main`（`3bb4fab84683fb6cf4111fc5e6f3a739d8486777`），`Release Build` workflow 已在預設分支啟用。GitHub 查核尚無 `v0.60.0` tag／Release；本輪狀態文件 PR 合併後須以最終 `main` SHA 建 tag，完成 macOS arm64／Windows x64 workflow、draft assets／checksum／digest／下載核對，再公開。
+- 部署／發布結果：v0.60.0 已由 774d361 移至 24951fb，兩次建置均在封裝前停止。PR #21 修正後本機 npm run check 通過，尚無 Release。
 - 遺留風險與後續事項：原工作目錄有本工作開始前的未提交修改，未納入 release candidate，仍保留原處。最初提及的 `Downloads/test.ecmx.mp4/` 樣本不存在，故真實 ECMX 格式、原始媒體時長及指定第三方軟體的匯入相容性尚未驗證；macOS／Windows 安裝版實機驗收尚缺，CI 建置無法取代實機。完整 npm audit 仍列 12 moderate／1 high development/build findings；低度 TOCTOU residual 與 Windows junction runner 分支待驗。tag、雙平台 assets、checksum／digest read-back、公開 Release 與發布後資產核對待完成。
 
 ## 2026-12-15 — FR-028 ECMX 分頁字幕匯出開發規劃

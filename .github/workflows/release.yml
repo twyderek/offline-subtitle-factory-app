@@ -100,6 +100,9 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 90
     steps:
+      - name: Preserve repository line endings
+        run: git config --global core.autocrlf false
+
       - name: Checkout immutable validated source
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
