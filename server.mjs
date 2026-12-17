@@ -3220,7 +3220,7 @@ function readReviewBilingualCues(job, subtitlePath, subtitleText) {
   return cues;
 }
 
-async function getPageSubtitlePreview(job, timeMode = 'video') {
+async function getPageSubtitlePreview(job, timeMode = 'page-zero') {
   const { saved } = await verifiedPageIndex(job);
   const timeline = await pageSubtitleCurrentTimeline(job, saved);
   const cues = readSavedBilingualReviewCues(job);
@@ -4639,7 +4639,7 @@ async function handleApi(req, res) {
   if (req.method === 'POST' && action === 'page-subtitles/preview') {
     try {
       const payload = await readJsonBody(req);
-      const timeMode = payload.timeMode || 'video';
+      const timeMode = payload.timeMode ?? 'page-zero';
       const preview = await getPageSubtitlePreview(job, timeMode);
       sendJson(res, 200, {
         ok: true,
@@ -4656,7 +4656,7 @@ async function handleApi(req, res) {
   if (req.method === 'POST' && action === 'page-subtitles/export') {
     try {
       const payload = await readJsonBody(req);
-      const timeMode = payload.timeMode || 'video';
+      const timeMode = payload.timeMode ?? 'page-zero';
       const preview = await getPageSubtitlePreview(job, timeMode);
       const exportId = createExportId();
       const files = [];

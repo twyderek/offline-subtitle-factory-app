@@ -1246,7 +1246,7 @@ try {
   assert.equal(pageTwoFileResponse.status, 200, '完成的分頁字幕檔應可安全下載');
   assert.match(await pageTwoFileResponse.text(), /跨越起點原文\n跨越起點譯文/);
   const pageZeroExportResponse = await api(`/api/jobs/${trimCreated.jobId}/page-subtitles/export`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ timeMode: 'page-zero' }),
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}),
   });
   assert.equal(pageZeroExportResponse.status, 200, '頁內時間模式應可匯出');
   const pageZeroExport = await pageZeroExportResponse.json();

@@ -63,7 +63,7 @@ const state = {
   pageIndexPreviewId: '',
   pageIndexPreview: null,
   pageSubtitlePreview: null,
-  pageSubtitleTimeMode: 'video',
+  pageSubtitleTimeMode: 'page-zero',
   pageSubtitleModalMode: '',
   pageSubtitleExportId: '',
   pageSubtitlePreviousFocus: null,
@@ -1029,7 +1029,7 @@ async function openPageSubtitleExportPreview() {
     return;
   }
   if (state.dirty && !await saveSrt({ silent: true })) return;
-  state.pageSubtitleTimeMode = 'video';
+  state.pageSubtitleTimeMode = 'page-zero';
   await refreshPageSubtitlePreview();
 }
 
@@ -1074,9 +1074,9 @@ function renderPageSubtitleExportPreview(preview) {
     : '';
   document.getElementById('pageSubtitleModalBody').innerHTML = `
     <label class="page-subtitle-time-mode">時間碼
-      <select id="pageSubtitleTimeMode"><option value="video"${preview.timeMode === 'video' ? ' selected' : ''}>影片時間軸</option><option value="page-zero"${preview.timeMode === 'page-zero' ? ' selected' : ''}>分頁從零開始</option></select>
+      <select id="pageSubtitleTimeMode"><option value="page-zero"${preview.timeMode === 'page-zero' ? ' selected' : ''}>分頁從零開始（逐頁匯入）</option><option value="video"${preview.timeMode === 'video' ? ' selected' : ''}>影片時間軸（全片累計）</option></select>
     </label>
-    ${renderPageSubtitleTable(preview.pages, 'export')}${crossNote}${emptyNote}`;
+    ${renderPageSubtitleTable(preview.pages, 'export', preview.timeMode)}${crossNote}${emptyNote}`;
   document.getElementById('pageSubtitleModalStatus').textContent = '';
   document.getElementById('cancelPageSubtitle').textContent = '取消';
   document.getElementById('cancelPageSubtitle').hidden = false;
@@ -1087,13 +1087,14 @@ function renderPageSubtitleExportPreview(preview) {
   openPageSubtitleModal();
 }
 
-function renderPageSubtitleTable(pages, mode) {
+function renderPageSubtitleTable(pages, mode, timeMode) {
+  const relative = mode === 'export' && timeMode === 'page-zero';
   if (!Array.isArray(pages) || !pages.length) return '<p class="page-subtitle-empty">沒有可用的分頁索引。</p>';
   const heading = mode === 'import'
     ? '<th>頁面</th><th>原始影片時間範圍</th>'
-    : '<th>頁面</th><th>校閱影片時間範圍</th><th>字幕數</th><th>跨頁字幕</th>';
+    : `<th>頁面</th><th>${relative ? '頁內時間範圍' : '校閱影片時間範圍'}</th><th>字幕數</th><th>跨頁字幕</th>`;
   const rows = pages.map((page) => {
-    const range = `${formatPageSubtitleTime(mode === 'import' ? page.start : page.start)} – ${formatPageSubtitleTime(mode === 'import' ? page.end : page.end)}`;
+    const range = `${formatPageSubtitleTime(relative ? 0 : page.start)} – ${formatPageSubtitleTime(relative ? page.end - page.start : page.end)}`;
     const title = escapeHtml(String(page.title || `第 ${page.number} 頁`));
     return `<tr><td>${Number(page.number) || ''}．${title}</td><td class="page-subtitle-range">${range}</td>${mode === 'export' ? `<td>${Number(page.cueCount) || 0}</td><td>${Number(page.crossPageCueCount) || 0}</td>` : ''}</tr>`;
   }).join('');
@@ -1146,7 +1147,10 @@ function handlePageSubtitleModalChange(event) {
   }
   if (event.target.id === 'pageSubtitleTimeMode' && event.target.value !== state.pageSubtitleTimeMode) {
     state.pageSubtitleTimeMode = event.target.value;
-    refreshPageSubtitlePreview();
+    // The API returns page boundaries in video time for both modes.
+    state.pageSubtitlePreview.timeMode = state.pageSubtitleTimeMode;
+    renderPageSubtitleExportPreview(state.pageSubtitlePreview);
+    document.getElementById('pageSubtitleTimeMode').focus();
   }
 }
 
