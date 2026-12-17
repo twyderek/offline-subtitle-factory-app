@@ -1,5 +1,9 @@
 # 專案發展歷程
 
+## v0.60.1 ECMX 索引修正候選
+
+已發布版本為 v0.60.0。v0.60.1 支援字串毫秒與縮排。透過已驗證身分的分頁 Release 清單檢查同名草稿，再用 Release ID 核對資產。Windows 未簽章，macOS 僅 ad-hoc 未公證，雙平台乾淨安裝、原片與第三方匯入尚未驗收。
+
 ## v0.60.0 最新進度
 
 v0.60.0 標籤指向 424e0a5b591bb4b17d85175b763f32d431d85c4c。建置 49982336160 的 Windows x64 及 macOS arm64 完整測試與套件驗證均通過。GitHub Actions 整體結論為 failure，因工作流程最後以 tag 查草稿收到 404，改由草稿 ID 485881994 呼叫 GitHub API，原驗證器核對 11 個檔案的名稱、大小和 SHA-256 通過。所有草稿檔案已下載，SHA256SUMS、來源、版本、說明與 digest 相符。CI 原始 ZIP（Windows 488861203 bytes、macOS 505527576 bytes）完整下載與 GitHub digest 一致。以 assemble-release-assets.mjs 重組後 diff -qr 比對 11 檔完全相同，對重組目錄執行 runReleaseDraftChecker 並以 ID 讀取草稿亦通過。round11 接受以 ID 核對取代失敗的查詢。2026-12-17 13:42（台灣時間）已公開為 [GitHub Latest](https://github.com/twyderek/offline-subtitle-factory-app/releases/tag/v0.60.0)，11 個公開下載連結 HTTP 200，全部重新下載，大小、SHA-256、來源與 checksum 均通過，逐檔與 CI 重組結果相同。

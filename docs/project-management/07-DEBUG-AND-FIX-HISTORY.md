@@ -1,5 +1,9 @@
 # 偵錯與修改歷程
 
+### BUG-052：ECMX 時間及縮排使用數字字串
+
+- 實際 56 筆來源的 time 與 indent 均為字串。舊 parser 只接受 number，在第 1 筆即報錯。僅轉換符合十進位整數格式的安全整數字串，保留原有範圍和順序檢查。
+
 ### BUG-050：YouTube safeStorage 權限測試誤用 Unix mode bits 阻擋 Windows CI（2026-10-20；已修正，待 Windows CI 複驗）
 
 - 現象／基準：Windows exact-source CI run `39308587730` 在 `npm run test:youtube` 的 `scripts/test-youtube.mjs:93` 失敗；`fs.stat(...).mode & 0o777` 實際為 438（`0666`），測試硬編碼預期 384（`0600`）。同一 source SHA `80a46a203dbfca34f26dc7c9545f9d9dac138e93` 的 Windows `docs:check` 與 `npm test` 中其餘 test scripts 均通過；此 failure 發生於 YouTube suite，workflow 後續 package／artifact 步驟 skipped。

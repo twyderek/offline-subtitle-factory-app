@@ -1,6 +1,6 @@
 {
   "name": "offline-subtitle-factory",
-  "version": "0.60.0",
+  "version": "0.60.1",
   "private": true,
   "type": "module",
   "description": "Local-first offline subtitle generation frontend MVP.",
@@ -86,6 +86,7 @@
       "RELEASE-NOTES-0.51.0.md",
       "RELEASE-NOTES-0.52.0.md",
       "RELEASE-NOTES-0.60.0.md",
+      "RELEASE-NOTES-0.60.1.md",
       "package.json",
       ".gitignore",
       "!**/.env",

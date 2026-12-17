@@ -80,6 +80,8 @@ publisher persist 不建立缺失的 job root；只在 config/youtube-publish-hi
 
 ### FR-028 ECMX 分頁索引與分頁字幕匯出（v0.60.0 實作）
 
+BUG-052 後續原始碼修正：time（毫秒）及 indent 可為原有數值或十進位安全整數字串，轉換後依原規則檢查負值、排序、影片界限及縮排。已發布的 v0.60.0 仍需使用數值格式。
+
 目標流程：使用者在校閱頁選取 ECMX 的 `config.js` → 後端安全解析並預覽頁索引 → 使用者確認媒體來源、頁界與時間基準 → 從最新保存的校閱 cue 產生逐頁 SRT → 將檔案及 manifest 寫入 `jobs/<job-id>/review-output/page-subtitles/exports/<export-id>/`。主 SRT 與既有轉錄資料保持不變。第一版輸出目錄中的個別檔案與可下載連結，不引入 ZIP 相依套件；支援手動匯入第三方軟體，不提供外部軟體 API 整合。
 
 **模組責任與資料格式**

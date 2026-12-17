@@ -1,5 +1,9 @@
 # 軟體開發與部署
 
+## v0.60.1 ECMX 索引修正候選
+
+已發布版本為 v0.60.0。v0.60.1 支援字串毫秒與縮排。透過已驗證身分的分頁 Release 清單檢查同名草稿，再用 Release ID 核對資產。Windows 未簽章，macOS 僅 ad-hoc 未公證，雙平台乾淨安裝、原片與第三方匯入尚未驗收。
+
 ## 雙機協作
 
 **首次對齊。** Windows x64 與 Apple Silicon Mac 各保留獨立 clone。兩台先執行 `git status --short --branch`，核對 origin 指向同一儲存庫。已有修改時，各自以不同任務分支保存，逐檔確認後提交，再以 PR 整合到 main。不要用同步磁碟或複製資料夾覆蓋另一台的工作樹。兩台各自安裝相同且符合 package.json engines 的 Node 與 npm，以 `npm ci` 還原 lockfile。下載的 runtime、模型、node_modules、個人設定及建置輸出留在各機。維持既有換行，Shell 腳本使用 LF，跨平台換行政策若須調整，另開專門 PR。
