@@ -11,7 +11,7 @@ $ToolsDir = Join-Path $ProjectRoot 'tools'
 $DownloadsDir = Join-Path $ToolsDir '_downloads'
 $TempDir = Join-Path $env:TEMP 'offline-subtitle-factory-v030-runtime'
 
-$FfmpegUrl = 'https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-8.1.2-essentials_build.zip'
+$FfmpegUrl = 'https://github.com/GyanD/codexffmpeg/releases/download/8.1.2/ffmpeg-8.1.2-essentials_build.zip'
 $FfmpegSha256 = 'db580001caa24ac104c8cb856cd113a87b0a443f7bdf47d8c12b1d740584a2ec'
 $WhisperUrl = 'https://github.com/ggml-org/whisper.cpp/releases/download/v1.9.1/whisper-bin-x64.zip'
 $WhisperSha256 = '7d8be46ecd31828e1eb7a2ecdd0d6b314feafd82163038ab6092594b0a063539'
