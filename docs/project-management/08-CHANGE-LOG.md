@@ -3,6 +3,7 @@
 ## 2026-12-17 — FR-028 ECMX 分頁字幕匯出實作與 v0.60.0 發布
 
 - 狀態：進行中
+- 49981069327 Windows PowerShell 無法載入簽章模組，改用 runner 的 pwsh。macOS Breeze 取消時序失敗，補齊三種延遲 mock 的就緒通知，完整回歸與獨立複審後重建。
 - 49979488720 兩平台完整回歸通過，Windows NSIS 外層啟動器被誤要求為 x64。分別驗證 PE 啟動器及內嵌 x64 主程式，與 unpacked 比對後複審。
 - 49978078237 兩平台 runtime 通過。Windows CRLF 造成 workflow 斷言失敗，macOS Python mock 在 SIGTERM handler 登記前已提示可取消。沿用 preview 的 LF 設定，加入明確就緒訊號，再跑完整檢查與複審。
 - 需求方明確同意維持 v0.60.0，移動標籤至修正後的版本，通過檢查後直接發佈。PR #20 合併後以 lease 將標籤由 774d361 更新至 24951fb22f886275e3e24cf26207d3055876a701，執行 49978078237。

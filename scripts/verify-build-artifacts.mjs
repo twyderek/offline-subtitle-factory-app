@@ -145,7 +145,7 @@ function verifyWindowsPackages(collection) {
   for (const file of packagePaths) {
     // NSIS may use an x86 bootstrapper even for an x64-only application.
     verifyPe(file, true);
-    run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', powershell, '-Path', file]);
+    run('pwsh.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', powershell, '-Path', file]);
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'osf-nsis-'));
     try {
       run('7z.exe', ['e', '-y', '-r', file, 'app-64.7z', '-o' + temp]);

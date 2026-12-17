@@ -77,6 +77,7 @@ process.on('SIGTERM', () => {
     process.exit(0);
   }, 300);
 });
+fs.writeFileSync(path.join(outputDir, 'whisper-cpp-handler-ready'), 'yes', 'utf8');
 if (delayed && metalCrash && forceCpu) {
   fs.writeFileSync(path.join(outputDir, 'whisper-cpp-cpu-retry-ready'), 'yes', 'utf8');
 }

@@ -820,7 +820,7 @@ try {
   fs.writeFileSync(path.join(ffmpegCancelWorking, 'ffmpeg-mock-delay'), 'yes');
   await api(`/api/jobs/${ffmpegCancelJob.jobId}/start`, { method: 'POST' });
   await waitForJobStage(ffmpegCancelJob.jobId, 'audio-preprocessing', 15000);
-  await waitForFile(path.join(ffmpegCancelWorking, 'ffmpeg-child-started'), 15000);
+  await waitForFile(path.join(ffmpegCancelWorking, 'ffmpeg-handler-ready'), 15000);
   assert.equal((await api(`/api/jobs/${ffmpegCancelJob.jobId}/cancel`, { method: 'POST' })).status, 202);
   const ffmpegCancellingResponse = await api(`/api/jobs/${ffmpegCancelJob.jobId}/status`);
   const ffmpegCancelling = await ffmpegCancellingResponse.json();
@@ -844,7 +844,7 @@ try {
   fs.writeFileSync(path.join(breezeCancelWorking, 'breeze-mock-delay'), 'yes');
   assert.equal((await api(`/api/jobs/${breezeCancelJob.jobId}/start`, { method: 'POST' })).status, 202);
   await waitForJobStage(breezeCancelJob.jobId, 'transcribing', 15000);
-  await waitForFile(path.join(breezeCancelWorking, 'breeze-child-started'), 15000);
+  await waitForFile(path.join(breezeCancelWorking, 'breeze-handler-ready'), 15000);
   assert.equal((await api(`/api/jobs/${breezeCancelJob.jobId}/cancel`, { method: 'POST' })).status, 202);
   const cancellingResponse = await api(`/api/jobs/${breezeCancelJob.jobId}/status`);
   const cancelling = await cancellingResponse.json();
@@ -871,7 +871,7 @@ try {
   fs.writeFileSync(path.join(whisperCppCancelWorking, 'whisper-cpp-mock-delay'), 'yes');
   assert.equal((await api(`/api/jobs/${whisperCppCancelJob.jobId}/start`, { method: 'POST' })).status, 202);
   await waitForJobStage(whisperCppCancelJob.jobId, 'transcribing', 15000);
-  await waitForFile(path.join(whisperCppCancelWorking, 'whisper-cpp-child-started'), 15000);
+  await waitForFile(path.join(whisperCppCancelWorking, 'whisper-cpp-handler-ready'), 15000);
   fs.writeFileSync(path.join(whisperCppCancelWorking, 'quality-metadata.json'), '{}');
   for (const file of ['edit-plan.json', 'trim-status.json', 'waveform-512.json']) {
     fs.writeFileSync(path.join(whisperCppCancelWorking, file), '{}');
@@ -907,7 +907,7 @@ try {
     fs.writeFileSync(path.join(breezeForceWorking, 'breeze-mock-delay'), 'yes');
     fs.writeFileSync(path.join(breezeForceWorking, 'breeze-mock-stubborn'), 'yes');
     await api(`/api/jobs/${breezeForceJob.jobId}/start`, { method: 'POST' });
-    await waitForFile(path.join(breezeForceWorking, 'breeze-child-started'), 15000);
+    await waitForFile(path.join(breezeForceWorking, 'breeze-handler-ready'), 15000);
     const forceStartedAt = Date.now();
     await api(`/api/jobs/${breezeForceJob.jobId}/cancel`, { method: 'POST' });
     const breezeForceCancelled = await waitForJob(breezeForceJob.jobId, ['cancelled'], 10000);
@@ -927,7 +927,7 @@ try {
     fs.writeFileSync(path.join(whisperCppForceWorking, 'whisper-cpp-mock-delay'), 'yes');
     fs.writeFileSync(path.join(whisperCppForceWorking, 'whisper-cpp-mock-stubborn'), 'yes');
     await api(`/api/jobs/${whisperCppForceJob.jobId}/start`, { method: 'POST' });
-    await waitForFile(path.join(whisperCppForceWorking, 'whisper-cpp-child-started'), 15000);
+    await waitForFile(path.join(whisperCppForceWorking, 'whisper-cpp-handler-ready'), 15000);
     const whisperCppForceStartedAt = Date.now();
     await api(`/api/jobs/${whisperCppForceJob.jobId}/cancel`, { method: 'POST' });
     const whisperCppForceCancelled = await waitForJob(whisperCppForceJob.jobId, ['cancelled'], 10000);
