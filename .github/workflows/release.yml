@@ -1,0 +1,242 @@
+name: Release Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing stable vMAJOR.MINOR.PATCH tag; run this workflow with the same tag ref.'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate-source:
+    name: Validate release source
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.validate.outputs.tag }}
+      version: ${{ steps.validate.outputs.version }}
+      source_sha: ${{ steps.validate.outputs.source_sha }}
+    steps:
+      - name: Checkout selected tag ref
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Validate selected tag, package version, and source commit
+        id: validate
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: node scripts/validate-release-source.mjs
+
+  build-macos-arm64:
+    name: Build macOS arm64
+    needs: validate-source
+    runs-on: macos-14
+    timeout-minutes: 90
+    steps:
+      - name: Checkout immutable validated source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ needs.validate-source.outputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prepare pinned macOS arm64 runtime
+        run: bash scripts/prepare-macos-runtime.sh
+
+      - name: Run full check suite
+        run: npm run check
+
+      - name: Build macOS DMG and ZIP
+        run: |
+          mkdir -p build-output/macos-arm64
+          npx electron-builder --mac --arm64 --publish never --config.directories.output=build-output/macos-arm64
+
+      - name: Verify packages, runtime identity, metadata, and checksums
+        env:
+          RELEASE_VERSION: ${{ needs.validate-source.outputs.version }}
+        run: >-
+          node scripts/verify-build-artifacts.mjs
+          --platform=darwin-arm64
+          --dist=build-output/macos-arm64
+          --version="$RELEASE_VERSION"
+          --checksums=build-output/macos-arm64/SHA256SUMS.txt
+          --report="$RUNNER_TEMP/macos-artifact-verification.json"
+
+      - name: Stage only verified macOS release assets
+        env:
+          RELEASE_VERSION: ${{ needs.validate-source.outputs.version }}
+        run: >-
+          node scripts/stage-platform-artifacts.mjs
+          --platform=darwin-arm64
+          --version="$RELEASE_VERSION"
+          --input=build-output/macos-arm64
+          --output=artifact-payload/macos-arm64
+
+      - name: Upload verified macOS artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-macos-arm64
+          path: artifact-payload/macos-arm64
+          if-no-files-found: error
+          retention-days: 30
+
+  build-windows-x64:
+    name: Build Windows x64
+    needs: validate-source
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - name: Checkout immutable validated source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ needs.validate-source.outputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prepare pinned Windows x64 runtime
+        shell: pwsh
+        run: ./scripts/prepare-windows-runtime.ps1
+
+      - name: Run full check suite
+        run: npm run check
+
+      - name: Build Windows Setup and Portable packages
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build-output/windows-x64 | Out-Null
+          npx electron-builder --win --x64 --publish never --config.directories.output=build-output/windows-x64
+
+      - name: Verify packages, runtime identity, metadata, and checksums
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ needs.validate-source.outputs.version }}
+        run: >-
+          node scripts/verify-build-artifacts.mjs
+          --platform=win32-x64
+          --dist=build-output/windows-x64
+          --version=$env:RELEASE_VERSION
+          --checksums=build-output/windows-x64/SHA256SUMS.txt
+          --report=$env:RUNNER_TEMP/windows-artifact-verification.json
+
+      - name: Stage only verified Windows release assets
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ needs.validate-source.outputs.version }}
+        run: >-
+          node scripts/stage-platform-artifacts.mjs
+          --platform=win32-x64
+          --version=$env:RELEASE_VERSION
+          --input=build-output/windows-x64
+          --output=artifact-payload/windows-x64
+
+      - name: Upload verified Windows artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-windows-x64
+          path: artifact-payload/windows-x64
+          if-no-files-found: error
+          retention-days: 30
+
+  create-draft-release:
+    name: Create and verify draft Release
+    needs: [validate-source, build-macos-arm64, build-windows-x64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout immutable validated source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ needs.validate-source.outputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+
+      - name: Download verified macOS artifacts
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: release-macos-arm64
+          path: artifacts/macos-arm64
+
+      - name: Download verified Windows artifacts
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: release-windows-x64
+          path: artifacts/windows-x64
+
+      - name: Assemble combined assets and provenance
+        env:
+          RELEASE_VERSION: ${{ needs.validate-source.outputs.version }}
+          RELEASE_TAG: ${{ needs.validate-source.outputs.tag }}
+          RELEASE_SOURCE_SHA: ${{ needs.validate-source.outputs.source_sha }}
+        run: >-
+          node scripts/assemble-release-assets.mjs
+          --input=artifacts
+          --output=release-assets
+          --version="$RELEASE_VERSION"
+          --tag="$RELEASE_TAG"
+          --source-sha="$RELEASE_SOURCE_SHA"
+
+      - name: Require release notes for this version
+        env:
+          RELEASE_VERSION: ${{ needs.validate-source.outputs.version }}
+        run: test -s "RELEASE-NOTES-${RELEASE_VERSION}.md"
+
+      - name: Refuse to overwrite an existing Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_CHECK_MODE: assert-absent
+          RELEASE_TAG: ${{ needs.validate-source.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.validate-source.outputs.version }}
+          RELEASE_SOURCE_SHA: ${{ needs.validate-source.outputs.source_sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/check-release-draft.mjs
+
+      - name: Create draft Release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          tag_name: ${{ needs.validate-source.outputs.tag }}
+          name: 離線字幕工廠 ${{ needs.validate-source.outputs.version }}
+          body_path: RELEASE-NOTES-${{ needs.validate-source.outputs.version }}.md
+          files: release-assets/*
+          fail_on_unmatched_files: true
+          draft: true
+          prerelease: false
+          generate_release_notes: false
+
+      - name: Verify draft assets against local SHA-256 values
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_CHECK_MODE: verify-draft
+          RELEASE_TAG: ${{ needs.validate-source.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.validate-source.outputs.version }}
+          RELEASE_SOURCE_SHA: ${{ needs.validate-source.outputs.source_sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_ASSETS_DIR: release-assets
+        run: node scripts/check-release-draft.mjs

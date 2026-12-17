@@ -1,5 +1,16 @@
 # 功能測試與流程稽核
 
+## 2026-12-17 FR-028 v0.60.0 驗證紀錄（round5 靜態 symlink findings 關閉，跨平台 Release 待完成）
+
+- focused `node scripts/test-page-subtitle-export.mjs` 通過 parser、惡意尾碼／非法 JSON 拒絕、頁界正規化、裁切映射、雙語 cue 切分、檔名、安全保存、寫入失敗復原及 stale staging 清理。
+- round4 finding F-006：分頁字幕 storage 現以 canonical job root 逐層 `lstat`／`realpath` 驗證讀取、保存、列舉、檔案下載、開啟資料夾與 stale staging 清理路徑；遇到 `review-output`、`page-subtitles`、`exports` 或 `.staging` symlink 時 fail closed。focused storage test 加入四個父層 symlink fixture，驗證外部字幕不被列出／讀取、寫入被拒絕，且 job 外 stale partial 不被清除。
+- round1 finding F-001 修正 multipart option／result map shadowing，Busboy 收到數值上限；`test-core` 新增多檔、額外欄位及 config.js 超過 1 MiB 的拒絕案例，且錯誤訊息回報實際檔案上限。F-002 修正修剪中保存後還原原片的時間軸，`review-timeline.json` 標記保存基準並於 restore 加回 trim-in；core 現分別覆蓋「trim 前保存直接 restore」、「trim 後僅 save-review 再 restore」、「trim 後僅 save-review-package 再 restore」，並確認 review-data、頁面預覽及 SRT export 的原片時間碼。
+- `node scripts/test-review-ui.mjs` 通過分頁匯入／匯出控制項與既有校閱 UI contract。以合成 4 秒 MP4 建立任務並用 Chrome headless 1600×1000 實際載入校閱頁，確認上方「匯入分頁索引」及字幕下載列「匯出分頁字幕」位置；畫面證據 `docs/project-management/evidence/2026-12-17-fr-028-v060-review-ui.png`，未留下使用者資料或安裝 App。
+- `OFFLINE_SUBTITLE_TEST_TOOLS_DIR='<本機唯讀測試工具路徑>' npm run check` exit 0，包含完整 regression、YouTube posttest 與兩項修正測試；`git diff --check` exit 0。乾淨 worktree 首次不帶 runtime tools 的 `npm run check` 在既有 core ASR mock 報 `needs-action`，使用原工作目錄只讀工具路徑後通過。Release workflow 亦會先安裝 pinned runtime 再執行完整 check。
+- 以 `main` 基線安裝後，初始 full audit 有 16 項（13 moderate、2 high、1 critical）；不跨 major 的 `npm audit fix` 更新 lockfile 相容版本，去除 critical 與一項 high 後為 13 項（12 moderate、1 high），均在 development/build dependency graph。`npm audit --omit=dev` 為 0 vulnerabilities。鎖檔解析 Electron 43.10.0、electron-builder 26.18.1、semver 7.8.6、tar 7.5.24；未使用 `--force`。
+- release workflow shell preflight：`bash -n scripts/prepare-macos-runtime.sh` 與系統 Ruby YAML parse 均通過。此機未安裝 `pwsh`，PowerShell runtime／build script 由 Windows runner 負責檢查；GitHub 預設分支目前仍缺 `Release Build` workflow，須先合併 PR 才可 dispatch。
+- round3 在先前候選上確認 F-001／F-002／F-004／F-005 已關閉；round4 改以乾淨 mainline source 複審，發現並重現 F-006。主要代理新增 canonical job-root／逐層 symlink guards 及四層回歸案例；round5 在 `86cd20c696293f0d0acebcdcf938b42f9b4f37eb` 對 F-006 靜態 symlink 範圍判已關閉，無其他靜態路徑隔離阻擋，報告見 `docs/project-management/reviews/2026-12-17-fr-028-v060-round5.md`。低度 TOCTOU 與 Windows junction 分支 runner 測試仍為 residual。F-003 要求先將 workflow 合併至預設分支 `main` 再 dispatch；最終 macOS／Windows 封裝、draft assets 與公開資產核對尚待完成。
+
 ## 2026-10-20 FR-027 v0.52.0 round15 BLOCK：治理狀態與已完成證據不一致
 
 - round15 審查對象 source `b2b942eb6d941e61f1a5a27e065e51dd8c31e26f`。round14 的個人 Windows user-profile blocker 已修正；round15 確認 source、macOS arm64 candidate、exact-source Windows CI/hash gate 於其聲明範圍通過，但因 `00`／`05`／`06`／`08` 仍標示上述修正及 b2b942e 驗證待完成而判 BLOCK。獨立報告：`docs/project-management/reviews/2026-10-20-fr-027-v0520-github-publication-round15.md`，其餘六面向證據與 P1 請查原報告。

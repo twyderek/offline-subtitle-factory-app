@@ -1,11 +1,22 @@
 # 目前專案狀態
 
-> 最後查證日期：2026-10-20
+## v0.60.0 FR-028 發布候選（2026-12-17）
 
-> 現行版本：0.52.0（round15 發布狀態同步；新 source SHA 驗證中）
-> 現行公開版本：0.51.0（GitHub Latest；macOS arm64-only）
-> 發布狀態：0.52.0 尚未公開，GitHub 仍無 `v0.52.0` tag／Release／assets。round14 個人 Windows profile 路徑 blocker 已在 source `b2b942eb6d941e61f1a5a27e065e51dd8c31e26f` 去識別；該 SHA 的完整 `npm run check`、production audit（0）、macOS arm64 candidate／checksums／runtime／signature/UI smoke，以及 exact-source Windows run `39380574427`／artifact `12244799752`／73/73 shared app hashes 均已通過各自聲明範圍。round15 對 b2b942e 判 BLOCK 的原因是 `00`／`05`／`06`／`08` 仍描述 round14 blocker 與新 SHA 驗證待完成，未同步實際結果；其原報告 `docs/project-management/reviews/2026-10-20-fr-027-v0520-github-publication-round15.md` 已保留。當前 round15 文件同步會形成新 source SHA，必須重跑該 SHA 的完整來源檢查、macOS arm64 candidate、exact-source Windows CI／hash gate 並取得 round16 無阻擋複審，才可建立 tag／Release。候選 smoke 不代表有效播放／完整轉錄；Windows artifact 僅抽取 ZIP byte range，完整 archive 未下載且 Windows preview 不屬本次公開資產。
-> 發布 tag／commit：`v0.51.0` → `53956ccdee6e16e4c0413f09312a419613b27da6`
+- `package.json`／`package-lock.json` 目標版號已更新為 0.60.0；功能在校閱頁新增 ECMX `config.js` 分頁索引確認與逐頁雙語 SRT 匯出。
+- 本候選來源須以 `codex/fr028-v060-clean` 分支最終 commit SHA 綁定。GitHub 公開 Latest 仍是 v0.52.0，v0.60.0 尚未建立 tag 或公開 Release。
+- 乾淨 mainline 候選的完整 `npm run check`、multipart 上限、三種 trim/save/restore 時序與四層 symlink 回歸均已通過。round5 獨立複審確認 F-006 靜態 symlink 越界已關閉；低度 TOCTOU residual 與 Windows junction runner 實測仍待揭露／驗證。F-003 要求先將 Release workflow 合併至 `main`；平台 runner、封裝與 draft asset read-back 亦待完成。
+- `npm audit --omit=dev` 為 0 vulnerabilities；完整 audit 仍回報 12 個 moderate、1 個 high，均位於 development／build dependency graph。未強制降版 Electron builder。
+- 最初提供的 `Downloads/test.ecmx.mp4/` 樣本路徑目前不存在，且它是目錄形式路徑；目前以固定 fixture 與 4 秒測試影片驗證 parser／API／修剪映射。真實 ECMX 原始資料及指定第三方軟體的匯入相容性未驗證。
+- 原有 v0.52.0 macOS-only 公開 Release 狀態保持歷史紀錄；本候選不涵蓋 FR-021、Google OAuth、Gatekeeper 或 Windows 實機驗收。
+
+## 2026-10-20 0.52.0 發布狀態
+
+> 最後查證日期：2026-12-17
+
+> 現行版本：0.60.0（FR-028 發布候選；尚未公開）
+> 現行公開版本：0.52.0（GitHub Latest；macOS arm64-only）
+> 發布狀態：`v0.60.0` 尚未建立 tag／Release／assets。候選功能已完成本機完整回歸與 round3 有條件通過複審，正整理為只含 FR-028 的 `main` PR；同一來源 SHA 的 macOS／Windows runner、draft assets 與 checksum read-back 尚待完成。未取得真實 ECMX 樣本與指定第三方軟體匯入驗證。
+> 發布 tag／commit：`v0.52.0` → `b6b1efd6b72574f9210af74729d2cb2fd869e42d`
 > 主分支：`main`
 
 ## 2026-10-20 0.52.0 發布狀態
