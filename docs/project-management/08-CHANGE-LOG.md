@@ -10,7 +10,7 @@
 - 執行前已讀：`npm run project:preflight -- --type=release` 列出的固定核心及發布路由（是）；另已檢視 development 路由中的 FR-028 需求與設計。
 - 目標與成功條件：實作 ECMX `config.js` 安全匯入、頁索引來源綁定與預覽、按頁切割最新已保存雙語字幕、跨頁提示、兩種時間碼模式、隔離且可復原的多檔匯出；將程式版本提升為 `0.60.0`，完成測試、獨立六面向審查、macOS／Windows 候選封裝與資產核對，再依有效授權發布 `v0.60.0`。
 - 版本語意：使用者所稱 `0.60` 依專案 SemVer 三段式表示為 `0.60.0`；這項版本目標取代任何先前提議的 `0.53.0`。
-- 發布狀態校正計畫（PR #18 合併後）：1. 以 GitHub `main`、PR #18 merge commit、工作流程及 Release/tag 即時資料核對目前狀態；2. 更新 `00-CURRENT-STATUS.md`、`04-DEVELOPMENT-HISTORY.md`、`06-TEST-AND-PROCESS-AUDIT.md` 與本條，關閉「workflow 尚未合併」的過期敘述；3. 執行文件檢查與差異檢查；4. 由獨立上下文依六面向只讀審查本輪文件差異；5. 以文件專用 PR 合併狀態更新，再對最終 `main` SHA 建立 `v0.60.0` 並派送 Release Build；6. 下載並核對 macOS／Windows draft assets、checksum、digest 與發布後下載結果後才公開，最後更新紀錄並執行 `npm run docs:check:final`。
+- 發布狀態校正計畫（PR #18 合併後）：1. 以 GitHub `main`、PR #18 merge commit、工作流程及 Release/tag 即時資料核對目前狀態；2. 更新 `00-CURRENT-STATUS.md`、`04-DEVELOPMENT-HISTORY.md`、`06-TEST-AND-PROCESS-AUDIT.md` 與本條，關閉「workflow 尚未合併」的過期敘述；3. 執行文件檢查與差異檢查；4. 由獨立上下文依六面向只讀審查本輪文件差異；5. 以文件專用 PR 合併狀態更新，再對最終 `main` SHA 建立 `v0.60.0` 並派送 Release Build；6. 下載並核對 macOS／Windows draft assets、checksum、digest 後才公開，再核對公開下載結果，最後更新紀錄並執行 `npm run docs:check:final`。
 - 不在範圍：不執行 ECMX HTML／JavaScript、不解壓或執行外部封裝、不用 OCR 推測頁界、不直接呼叫第三方軟體 API、不重新轉錄、不覆寫主字幕、不發布未驗證或 checksum 不一致的資產；既有工作樹修改不得未經辨識就納入本次 Release。
 - 預計影響檔案／模組：`package.json`、`package-lock.json`、`RELEASE-NOTES-0.60.0.md`、`02-REQUIREMENTS-ANALYSIS.md`、`03-FUNCTIONAL-DESIGN.md`、`00-CURRENT-STATUS.md`、`04-DEVELOPMENT-HISTORY.md`、`06-TEST-AND-PROCESS-AUDIT.md`、本工作條目、`lib/ecmx-page-index.mjs`、`lib/page-subtitle-split.mjs`、`server.mjs`、`public/review.html`、`public/review.js`、`public/styles.css`、相關測試與本輪獨立審查報告。
 - 風險與回復方式：`config.js` 僅接受受限 JSON literal，拒絕任何可執行 JavaScript；頁界均以原始影片時間軸解讀，需核對實際媒體時長及 SHA-256，trim 映射只執行一次；跨界 cue 保留文字、裁切時間並提示人工檢查；多檔輸出採私有 partial staging、完整驗證後原子改名，失敗清理只限本輪 partial。公開 Release 只從經測試與審查的固定 commit 建立；保留使用者開始前工作樹差異，不將無關修改帶入發布來源。
@@ -24,7 +24,7 @@
 - 本輪文件檢查結果：狀態文件依 GitHub PR #18 即時 merge metadata 與 `Release Build` workflow 清單更新，並將 04 版本歷程、06 稽核與本工作條目同步；`npm run docs:check`（19 份治理文件）及 `git diff --check` 均 exit 0。round6 文件差異獨立複審及文件專用 PR 尚待完成。產品程式與 Release 資產不在本次文件差異內。
 - 發布授權：使用者於 2026-12-17 明確要求「幫我發佈版本到 0.60」；簽章風險援引有效常設授權 `AUTH-2026-07-23-01`（Windows Authenticode 未簽章、macOS Developer ID／公證未完成）。該常設授權不涵蓋未完成的核心測試、獨立審查、checksum／資產核對或未實機驗收；本次須先完成可行驗證並在發布前記錄實際殘餘風險，不將缺失檢查推定為已核准。
 - 部署／發布結果：PR #18 已合併至 `main`（`3bb4fab84683fb6cf4111fc5e6f3a739d8486777`），`Release Build` workflow 已在預設分支啟用。GitHub 查核尚無 `v0.60.0` tag／Release；本輪狀態文件 PR 合併後須以最終 `main` SHA 建 tag，完成 macOS arm64／Windows x64 workflow、draft assets／checksum／digest／下載核對，再公開。
-- 遺留風險與後續事項：原工作目錄有本工作開始前的未提交修改，未納入 release candidate，仍保留原處。最初提及的 `Downloads/test.ecmx.mp4/` 樣本不存在，故真實 ECMX 格式、原始媒體時長及指定第三方軟體的匯入相容性尚未驗證；macOS／Windows 安裝版實機驗收待跨平台 workflow。完整 npm audit 仍列 12 moderate／1 high development/build findings；低度 TOCTOU residual 與 Windows junction runner 分支待驗。tag、雙平台 assets、checksum／digest read-back、公開 Release 與發布後資產核對待完成。
+- 遺留風險與後續事項：原工作目錄有本工作開始前的未提交修改，未納入 release candidate，仍保留原處。最初提及的 `Downloads/test.ecmx.mp4/` 樣本不存在，故真實 ECMX 格式、原始媒體時長及指定第三方軟體的匯入相容性尚未驗證；macOS／Windows 安裝版實機驗收尚缺，CI 建置無法取代實機。完整 npm audit 仍列 12 moderate／1 high development/build findings；低度 TOCTOU residual 與 Windows junction runner 分支待驗。tag、雙平台 assets、checksum／digest read-back、公開 Release 與發布後資產核對待完成。
 
 ## 2026-12-15 — FR-028 ECMX 分頁字幕匯出開發規劃
 

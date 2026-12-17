@@ -9,13 +9,13 @@
 - 最初提供的 `Downloads/test.ecmx.mp4/` 樣本路徑目前不存在，且它是目錄形式路徑；目前以固定 fixture 與 4 秒測試影片驗證 parser／API／修剪映射。真實 ECMX 原始資料及指定第三方軟體的匯入相容性未驗證。
 - 原有 v0.52.0 macOS-only 公開 Release 狀態保持歷史紀錄；本候選不涵蓋 FR-021、Google OAuth、Gatekeeper 或 Windows 實機驗收。
 
-## 2026-10-20 0.52.0 發布狀態
+## 2026-12-17 發布進度
 
 > 最後查證日期：2026-12-17
 
 > 現行版本：0.60.0（FR-028 發布候選；尚未公開）
 > 現行公開版本：0.52.0（GitHub Latest；macOS arm64-only）
-> 發布狀態：`v0.60.0` 尚未建立 tag／Release／assets。候選功能已完成本機完整回歸與 round3 有條件通過複審，正整理為只含 FR-028 的 `main` PR；同一來源 SHA 的 macOS／Windows runner、draft assets 與 checksum read-back 尚待完成。未取得真實 ECMX 樣本與指定第三方軟體匯入驗證。
+> PR #18 已合併，Release Build 已啟用。v0.60.0 尚待標籤、雙平台建置與下載校驗。Windows 未簽章、macOS 僅 ad-hoc 簽章且未公證，可能受 SmartScreen 或 Gatekeeper 阻擋。雙平台安裝實機及真實 ECMX 匯入尚未驗收。
 > 發布 tag／commit：`v0.52.0` → `b6b1efd6b72574f9210af74729d2cb2fd869e42d`
 > 主分支：`main`
 
