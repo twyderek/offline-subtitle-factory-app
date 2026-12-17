@@ -2,9 +2,14 @@
 
 ## v0.60.0 最新進度
 
-標籤已依授權移至 24951fb。第二次建置 49978078237 的雙平台工具準備通過，Windows 換行與 macOS 取消測試失敗，未建置安裝檔。PR #21 修正後本機完整回歸通過，待合併後重建。未公開。Windows 未簽章，macOS 僅 ad-hoc 且未公證，雙平台乾淨實機與真實 ECMX 匯入未驗收。
+v0.60.0 標籤指向 424e0a5b591bb4b17d85175b763f32d431d85c4c。建置 49982336160 的 Windows x64 及 macOS arm64 完整測試與套件驗證均通過。GitHub Actions 整體結論為 failure，因工作流程最後以 tag 查草稿收到 404，改由草稿 ID 485881994 呼叫 GitHub API，原驗證器核對 11 個檔案的名稱、大小和 SHA-256 通過。所有草稿檔案已下載，SHA256SUMS、來源、版本、說明與 digest 相符。CI 原始 ZIP（Windows 488861203 bytes、macOS 505527576 bytes）完整下載與 GitHub digest 一致。以 assemble-release-assets.mjs 重組後 diff -qr 比對 11 檔完全相同，對重組目錄執行 runReleaseDraftChecker 並以 ID 讀取草稿亦通過。round11 接受以 ID 核對取代失敗的查詢。2026-12-17 13:42（台灣時間）已公開為 [GitHub Latest](https://github.com/twyderek/offline-subtitle-factory-app/releases/tag/v0.60.0)，11 個公開下載連結 HTTP 200，全部重新下載，大小、SHA-256、來源與 checksum 均通過，逐檔與 CI 重組結果相同。
+
+Windows 未簽章，macOS 僅 ad-hoc 且未公證，可能遭 SmartScreen 或 Gatekeeper 攔截。尚未驗收雙平台乾淨實機與真實 ECMX 匯入。建置依賴 12 中度、1 高度，production audit 為零。保留同一使用者並行替換目錄的低度風險。
 
 ## 以下為歷史快照
+
+標籤已依授權移至 24951fb。第二次建置 49978078237 的雙平台工具準備通過，Windows 換行與 macOS 取消測試失敗，未建置安裝檔。PR #21 修正後本機完整回歸通過，待合併後重建。未公開。Windows 未簽章，macOS 僅 ad-hoc 且未公證，雙平台乾淨實機與真實 ECMX 匯入未驗收。
+
 
 2026-12-17 首次建置歷史紀錄｜PR #19 已合併。v0.60.0 指向 774d361，建置 49973143888 因 macOS 14 不支援及 Windows FFmpeg 下載 HTTP 503 失敗。PR #20 改用 macOS 15 與 Gyan GitHub 同 SHA-256 檔案。尚未公開，待確認標籤來源後重建。
 
@@ -13,7 +18,7 @@
 
 | 版本／日期 | 里程碑 | 主要驗證／備註 |
 |---|---|---|
-| 0.60.0／2026-12-17 | FR-028 ECMX 分頁字幕匯出 | 以安全解析、原始影片 SHA-256 綁定與修剪時間軸映射匯入頁索引，將已保存雙語校閱字幕匯出為逐頁 SRT；PR #18 已合併至 `main`（merge `3bb4fab`），Release Build workflow 已啟用；tag／公開 Release 及雙平台資產仍待完成，詳見 `00-CURRENT-STATUS.md` |
+| 0.60.0／2026-12-17 | FR-028 ECMX 分頁字幕匯出 | 以安全解析、原始影片 SHA-256 綁定與修剪時間軸映射匯入頁索引，將已保存雙語校閱字幕匯出為逐頁 SRT；首次建置前紀錄：PR #18 已合併至 `main`（merge `3bb4fab`），Release Build workflow 已啟用；tag／公開 Release 及雙平台資產仍待完成，詳見 `00-CURRENT-STATUS.md` |
 | 0.20–0.21／2026-07 | Electron 應用、任務管理、專案檔、規則、輸出及 Windows 獨立 runtime | 早期詳細紀錄見 `FINAL-VERSION-LOG.md`；部分狀態已過時 |
 | 0.30.0 | 單一區間非破壞影片修剪 | 精準／快速模式、時間軸重算 |
 | 0.30.1 | 校閱樣式比例、Windows 中文檔名、VTT、字幕分割、簽章關卡 | 完整回歸與打包流程補強 |

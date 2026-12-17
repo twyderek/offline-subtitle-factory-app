@@ -2,14 +2,19 @@
 
 ## v0.60.0 最新進度
 
-標籤已依授權移至 24951fb。第二次建置 49978078237 的雙平台工具準備通過，Windows 換行與 macOS 取消測試失敗，未建置安裝檔。PR #21 修正後本機完整回歸通過，待合併後重建。未公開。Windows 未簽章，macOS 僅 ad-hoc 且未公證，雙平台乾淨實機與真實 ECMX 匯入未驗收。
+v0.60.0 標籤指向 424e0a5b591bb4b17d85175b763f32d431d85c4c。建置 49982336160 的 Windows x64 及 macOS arm64 完整測試與套件驗證均通過。GitHub Actions 整體結論為 failure，因工作流程最後以 tag 查草稿收到 404，改由草稿 ID 485881994 呼叫 GitHub API，原驗證器核對 11 個檔案的名稱、大小和 SHA-256 通過。所有草稿檔案已下載，SHA256SUMS、來源、版本、說明與 digest 相符。CI 原始 ZIP（Windows 488861203 bytes、macOS 505527576 bytes）完整下載與 GitHub digest 一致。以 assemble-release-assets.mjs 重組後 diff -qr 比對 11 檔完全相同，對重組目錄執行 runReleaseDraftChecker 並以 ID 讀取草稿亦通過。round11 接受以 ID 核對取代失敗的查詢。2026-12-17 13:42（台灣時間）已公開為 [GitHub Latest](https://github.com/twyderek/offline-subtitle-factory-app/releases/tag/v0.60.0)，11 個公開下載連結 HTTP 200，全部重新下載，大小、SHA-256、來源與 checksum 均通過，逐檔與 CI 重組結果相同。
+
+Windows 未簽章，macOS 僅 ad-hoc 且未公證，可能遭 SmartScreen 或 Gatekeeper 攔截。尚未驗收雙平台乾淨實機與真實 ECMX 匯入。建置依賴 12 中度、1 高度，production audit 為零。保留同一使用者並行替換目錄的低度風險。
 
 ## 以下為歷史快照
+
+標籤已依授權移至 24951fb。第二次建置 49978078237 的雙平台工具準備通過，Windows 換行與 macOS 取消測試失敗，未建置安裝檔。PR #21 修正後本機完整回歸通過，待合併後重建。未公開。Windows 未簽章，macOS 僅 ad-hoc 且未公證，雙平台乾淨實機與真實 ECMX 匯入未驗收。
+
 
 2026-12-17 首次建置歷史紀錄｜PR #19 已合併。v0.60.0 指向 774d361，建置 49973143888 因 macOS 14 不支援及 Windows FFmpeg 下載 HTTP 503 失敗。PR #20 改用 macOS 15 與 Gyan GitHub 同 SHA-256 檔案。尚未公開，待確認標籤來源後重建。
 
 
-## v0.60.0 FR-028 發布候選（2026-12-17）
+### 建立標籤前歷史快照 v0.60.0 FR-028 發布候選（2026-12-17）
 
 - `package.json`／`package-lock.json` 目標版號已更新為 0.60.0；功能在校閱頁新增 ECMX `config.js` 分頁索引確認與逐頁雙語 SRT 匯出。
 - PR #18 已於 2026-12-17 合併至 GitHub `main`，merge commit 為 `3bb4fab84683fb6cf4111fc5e6f3a739d8486777`；該 commit 含 FR-028 程式碼及 `Release Build` workflow。此狀態同步 PR 合併後，正式 tag 必須綁定最終 `main` commit SHA。GitHub 公開 Latest 仍是 v0.52.0，`v0.60.0` 尚未建立 tag 或公開 Release。
@@ -18,7 +23,7 @@
 - 最初提供的 `Downloads/test.ecmx.mp4/` 樣本路徑目前不存在，且它是目錄形式路徑；目前以固定 fixture 與 4 秒測試影片驗證 parser／API／修剪映射。真實 ECMX 原始資料及指定第三方軟體的匯入相容性未驗證。
 - 原有 v0.52.0 macOS-only 公開 Release 狀態保持歷史紀錄；本候選不涵蓋 FR-021、Google OAuth、Gatekeeper 或 Windows 實機驗收。
 
-## 2026-12-17 發布進度
+### 建立標籤前歷史快照 2026-12-17 發布進度
 
 > 最後查證日期：2026-12-17
 
