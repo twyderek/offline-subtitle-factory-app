@@ -12,6 +12,11 @@
 - 每次匯出保存獨立版本與頁面清單。沒有字幕的頁面不建立空白 SRT，先前完成的匯出也不會被新匯出覆寫。
 - `config.js` 只接受受限的 JSON 設定格式，不會執行外部 JavaScript；索引會綁定任務原始影片的 SHA-256。
 
+## 相依套件與稽核
+
+- Lockfile 固定 Electron 43.10.0 與 electron-builder 26.18.1；套件宣告維持在原有相容範圍內。
+- Production dependency audit 為 0 vulnerabilities。完整開發／建置相依樹仍有 12 moderate、1 high advisory findings（包含 glob／minimatch／tar）。本次僅在現有 SemVer 範圍內更新 lockfile，未執行 `npm audit fix --force`。
+
 ## 限制與已知狀態
 
 - 請從 ECMX 匯出資料中選取 `config.js`；本功能不解壓或執行 ECMX 播放器，也不呼叫第三方軟體匯入 API。
