@@ -28,4 +28,5 @@ process.on('SIGTERM', () => {
     process.exit(0);
   }, 300);
 });
+fs.writeFileSync(path.join(outputDir, 'ffmpeg-handler-ready'), 'yes', 'utf8');
 setTimeout(() => process.exit(0), 10000);

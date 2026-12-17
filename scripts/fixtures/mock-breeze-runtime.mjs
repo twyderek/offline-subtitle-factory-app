@@ -26,6 +26,7 @@ process.on('SIGTERM', () => {
     process.exit(0);
   }, 300);
 });
+fs.writeFileSync(path.join(outputDir, 'breeze-handler-ready'), 'yes', 'utf8');
 setTimeout(() => {
   writeSrt();
   process.exit(0);
