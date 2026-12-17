@@ -1,5 +1,60 @@
 # 改版與工作紀錄
 
+## 2026-12-17 — FR-028 ECMX 分頁字幕匯出實作與 v0.60.0 發布
+
+- 狀態：進行中
+- 執行者：Codex
+- 需求來源：使用者要求開始 FR-028 開發，先依目前校閱頁畫面確認版位，並更正版本目標為「發佈版本到 0.60」。
+- 關聯需求／缺陷：FR-028。
+- 變更等級：發布（新增使用者可見功能、改版號並準備公開發布）。
+- 執行前已讀：`npm run project:preflight -- --type=release` 列出的固定核心及發布路由（是）；另已檢視 development 路由中的 FR-028 需求與設計。
+- 目標與成功條件：實作 ECMX `config.js` 安全匯入、頁索引來源綁定與預覽、按頁切割最新已保存雙語字幕、跨頁提示、兩種時間碼模式、隔離且可復原的多檔匯出；將程式版本提升為 `0.60.0`，完成測試、獨立六面向審查、macOS／Windows 候選封裝與資產核對，再依有效授權發布 `v0.60.0`。
+- 版本語意：使用者所稱 `0.60` 依專案 SemVer 三段式表示為 `0.60.0`；這項版本目標取代任何先前提議的 `0.53.0`。
+- 不在範圍：不執行 ECMX HTML／JavaScript、不解壓或執行外部封裝、不用 OCR 推測頁界、不直接呼叫第三方軟體 API、不重新轉錄、不覆寫主字幕、不發布未驗證或 checksum 不一致的資產；既有工作樹修改不得未經辨識就納入本次 Release。
+- 預計影響檔案／模組：`package.json`、`package-lock.json`、`RELEASE-NOTES-0.60.0.md`、`02-REQUIREMENTS-ANALYSIS.md`、`03-FUNCTIONAL-DESIGN.md`、`00-CURRENT-STATUS.md`、`04-DEVELOPMENT-HISTORY.md`、`06-TEST-AND-PROCESS-AUDIT.md`、本工作條目、`lib/ecmx-page-index.mjs`、`lib/page-subtitle-split.mjs`、`server.mjs`、`public/review.html`、`public/review.js`、`public/styles.css`、相關測試與本輪獨立審查報告。
+- 風險與回復方式：`config.js` 僅接受受限 JSON literal，拒絕任何可執行 JavaScript；頁界均以原始影片時間軸解讀，需核對實際媒體時長及 SHA-256，trim 映射只執行一次；跨界 cue 保留文字、裁切時間並提示人工檢查；多檔輸出採私有 partial staging、完整驗證後原子改名，失敗清理只限本輪 partial。公開 Release 只從經測試與審查的固定 commit 建立；保留使用者開始前工作樹差異，不將無關修改帶入發布來源。
+- 驗證計畫：對 parser／區間映射／cue split／安全檔名及失敗清理新增 focused tests；執行相關 UI／API tests 與完整 `npm run check`；啟動校閱頁核對實際畫面；執行 `npm run docs:check:final`、`git diff --check`；獨立上下文依六面向審查；按 release workflow 驗證來源 tag、版本、commit、兩平台候選、manifest、updater metadata、SHA-256、Release notes 及遠端資產。
+- 實際修改：版本更新至 `0.60.0`；新增安全 ECMX parser、頁界／雙語分割與隔離匯出保存模組、校閱頁匯入／預覽／確認及逐頁下載 UI/API、release workflow／封裝驗證器與 release notes。round1 F-001 修正共用 multipart parser 的上限變數遮蔽，並以 Busboy 數值 limits 設定；F-002 新增保存時間基準紀錄，原片還原時將修剪相對 cue 加回 trim-in 並同步 SRT、雙語資料與 manifest。更新 FR-028 設計、目前狀態、版本歷程與測試稽核。候選以 `origin/main` 為乾淨基線；相容範圍內執行 `npm audit fix` 後，lockfile 鎖定 Electron 43.10.0、electron-builder 26.18.1、semver 7.8.6 與 tar 7.5.24，未使用 `--force`。
+- 開發驗證結果：乾淨 mainline worktree 執行 `npm ci --no-audit` exit 0；`OFFLINE_SUBTITLE_TEST_TOOLS_DIR='/Users/nycu/Documents/離線字幕工廠/offline-subtitle-factory-app/tools' npm run check` exit 0（包含 FR-028 parser、UI、release pipeline、artifact驗證與完整核心 regression；YouTube posttest 通過；兩項 Ollama packaged UI／Seatbelt 個案因環境前置條件略過）。`npm run docs:check`、`git diff --cached --check` 通過。`npm audit --omit=dev` 為 0；初始 full audit 16 項（13 moderate／2 high／1 critical），相容範圍 `npm audit fix` 後 13 項（12 moderate／1 high），均屬 development/build dependency graph。`bash -n scripts/prepare-macos-runtime.sh`、系統 Ruby release workflow YAML parse 通過；此機沒有 `pwsh`。Chrome headless 1600×1000 校閱頁畫面證據：`docs/project-management/evidence/2026-12-17-fr-028-v060-review-ui.png`。Windows/macOS runner builds、封裝、draft assets 與公開資產仍待完成。
+- 獨立審查是否執行：是；round1 不通過、round2／round3 有條件通過；F-001、F-002、F-004、F-005 均已關閉，round3 尚存 F-003 發布前置條件。
+- 獨立審查結論：round1 完整結論：**本輪 FR-028 v0.60.0 獨立審查不通過：multipart file／field 數量上限被變數遮蔽而失效，且 trim 後保存再還原未恢復字幕時間軸，可能使分頁 SRT 相對原片錯位；修正並複審前不應發布。**round1 報告 `docs/project-management/reviews/2026-12-17-fr-028-v060-round1.md` 的 F-001／F-002 已修正。round2 完整結論：**本輪 FR-028 v0.60.0 複審確認 multipart 限制、修剪後保存再還原時間軸及 ECMX 上傳超限訊息均已修正並由本機完整測試驗證；程式審查有條件通過，但須先將 workflow 合併至預設分支並完成同一來源 SHA 的 Windows／macOS build、draft assets 校驗及 Release 核對，方可宣稱公開發布完成。**round2 報告 `docs/project-management/reviews/2026-12-17-fr-028-v060-round2.md` 的 F-004 已補足。round3 完整結論：**本輪 FR-028 v0.60.0 round3 複審確認三條 trim/save/restore 整合時序已分別驗證並通過；multipart 上限、修剪還原時間軸及 1 MiB 超限訊息修正均無回歸，且校閱頁畫面證據已於本輪實際檢視。程式修正審查有條件通過，但 Release workflow 須先合併至預設分支後才能 dispatch，並須完成同一來源 SHA 的 Windows／macOS runner builds、draft assets 核驗及真實 ECMX／指定第三方匯入驗證；現階段不得宣稱 v0.60.0 已公開發布。**報告 `docs/project-management/reviews/2026-12-17-fr-028-v060-round3.md` 判定程式修正有條件通過，無新高／中嚴重度程式 finding；Release 前置條件仍未完成。
+- round1 修正回應：F-001 已將數值 limits 與結果 maps 改為不同名稱，新增多檔／欄位／1 MiB 大小超限 API 測試，並讓錯誤訊息依端點上限顯示；F-002 由 `review-timeline.json` 記錄時間基準，還原前先按套用中的 trim plan 加回 In，新增雙向純函式及完整 API 回歸。round2 另建議隔離測試來源 marker 與兩種保存路徑；已新增三條獨立 trim/save/restore 情境，round3 確認覆蓋缺口關閉。
+- 發布授權：使用者於 2026-12-17 明確要求「幫我發佈版本到 0.60」；簽章風險援引有效常設授權 `AUTH-2026-07-23-01`（Windows Authenticode 未簽章、macOS Developer ID／公證未完成）。該常設授權不涵蓋未完成的核心測試、獨立審查、checksum／資產核對或未實機驗收；本次須先完成可行驗證並在發布前記錄實際殘餘風險，不將缺失檢查推定為已核准。
+- 部署／發布結果：待開發、驗證、審查及候選資產核對後更新。
+- 遺留風險與後續事項：原工作目錄有本工作開始前的未提交修改，未納入 release candidate，仍保留原處。最初提及 `/Users/nycu/Downloads/test.ecmx.mp4/` 的實際檔案不存在，故真實 ECMX 格式、原始媒體時長及指定第三方軟體的匯入相容性尚未驗證；macOS／Windows 安裝版實機驗收待跨平台 workflow。完整 npm audit 仍列 12 moderate／1 high development/build findings；公開 Release、source SHA、draft asset read-back 與 checksum 核對待完成。
+
+## 2026-12-15 — FR-028 ECMX 分頁字幕匯出開發規劃
+
+- 狀態：完成
+- 執行者：Codex
+- 需求來源：使用者要求分析 ECMX 影片分頁時間碼，規劃將已轉出字幕依分頁切成可匯入各頁的字幕檔。
+- 關聯需求／缺陷：FR-028（本輪新增規劃）。
+- 變更等級：中（新增使用者可見能力的需求與功能設計；本輪限於規劃文件，不修改執行程式）。
+- 執行前已讀：`npm run project:preflight -- --type=requirements` 列出的固定核心與需求路由（是）。
+- 目標與成功條件：建立可執行的 FR-028 開發規劃，涵蓋 ECMX `config.js` 安全解析、原始與修剪時間軸映射、分頁區間正規化、已校閱字幕切分、雙語資料保留、全片／頁內時間碼選擇、失敗回復、媒體來源綁定與可驗收測試；清楚標示本輪只完成需求／設計規劃。
+- 不在範圍：不修改產品程式、不執行 ASR、不解壓或執行 ECMX HTML／JavaScript、不直接匯入第三方軟體、不用 OCR 估算頁界、不發布。
+- 預計影響檔案／模組：本工作條目、`docs/project-management/02-REQUIREMENTS-ANALYSIS.md`、`docs/project-management/03-FUNCTIONAL-DESIGN.md`、本輪獨立審查報告；產品程式與既有未提交修改維持原狀。
+- 風險與回復方式：ECMX `config.js` 是外部輸入，必須只解析受限 JSON literal 並拒絕執行程式碼；封裝宣告 duration 可能與原始媒體長度不同；原始與修剪影片時間軸必須只映射一次；頁界跨越字幕 cue 需保留文字並提示人工檢視；多檔匯出必須避免失敗後留下混合版本；第三方匯入對時間基準的要求尚未實測。文件改動以新增 FR／設計段落呈現，可逐檔回復且不變更 runtime 資料。
+- 驗證計畫：核對新增需求、功能設計與工作條目一致；執行 `npm run docs:check`、`npm run docs:check:final`、`git diff --check`；由獨立上下文審查本輪需求與設計文件。無程式差異，因此不執行產品回歸或 UI 測試。
+- 實際修改：在 `02-REQUIREMENTS-ANALYSIS.md` 新增 FR-028 與驗收條件；在 `03-FUNCTIONAL-DESIGN.md` 新增標示為規劃中的資料流、模組責任、時間軸與失敗策略、分階段實作及驗證計畫。依 round1 意見，明定 ECMX 索引相對原始未修剪影片，修剪只映射一次；新增來源影片 SHA-256 綁定、獨立版本目錄與 partial 清理策略，補入安全檔名、有效 SRT 輸出契約及寫入失敗的測試案例。依 round2 意見，統一 UI 時間基準用語，定義 staging／exports 分離、重啟清理及只列出成功匯出的規則，補上程序中斷復原測試。round4 另建立符合結案 validator 格式的審查報告。未修改產品程式、舊 `.osfp` 格式或任務資料。
+- 開發驗證結果：`npm run project:preflight -- --type=requirements` exit 0；最後 FR-028 文件修訂後 `npm run docs:check` exit 0（19 個文件，版本 0.52.0）、`npm run docs:check:final` exit 0（19 個文件，最新紀錄已結案）、`git diff --check` exit 0。無產品程式差異，不執行產品回歸或 UI 測試。
+- 獨立審查是否執行：是（round1 至 round4；round1–round2 findings 已修正，round3 計畫內容通過，round4 格式符合治理 validator 且通過）。
+- 獨立審查結論：
+  - 審查檔案：`docs/project-management/reviews/2026-12-15-fr-028-ecmx-page-subtitle-export-plan-round1.md`
+  - 判定（逐字引用審查檔案結論句，並標注章節或行號）：**結論：有條件通過**（round1「綜合判定」第 43 行）。
+  - 審查檔案：`docs/project-management/reviews/2026-12-15-fr-028-ecmx-page-subtitle-export-plan-round2.md`
+  - 判定（逐字引用審查檔案結論句，並標注章節或行號）：**結論：有條件通過**（round2「綜合判定」第 44 行）。
+  - 審查檔案：`docs/project-management/reviews/2026-12-15-fr-028-ecmx-page-subtitle-export-plan-round3.md`
+  - 判定（逐字引用審查檔案結論句，並標注章節或行號）：**結論：通過**（round3「綜合判定」第 43 行）。
+  - 審查檔案：`docs/project-management/reviews/2026-12-15-fr-028-ecmx-page-subtitle-export-plan-round4.md`
+  - 判定（逐字引用審查檔案結論句，並標注章節或行號）：**本輪 FR-028 文件已明確規劃時間軸映射、完成版匯出隔離與程序中斷復原，六面向審查通過。**（round4「綜合判定」第 44 行）。
+- round1 修正回應：已明定原始媒體時間基準及修剪映射順序；採每輪獨立暫存目錄、完成後原子改名並在失敗時清理；新增頁名安全化、來源影片 SHA-256 綁定與輸出契約測試。
+- round2 修正回應：已將 UI 「影片時間軸」定義改為未修剪等於原始影片、修剪後使用映射後校閱影片時間；staging 與成功匯出目錄分離，重啟清理殘留 partial 並讓 API／UI 只列出 completed export；新增 restart recovery 驗證。round3 確認以上文件修正完整。
+- round3 格式回應：`docs:check:final` 指出 round3 報告的「N/A」判定與完整結論句不符合審查報告 schema；保留 round3 原件，round4 重新建立符合 validator 的獨立報告。此格式問題不要求再修改 FR-028 需求或設計內容。
+- 發布授權：不適用（本輪不發布）。
+- 部署／發布結果：未執行。
+- 遺留風險與後續事項：本輪只完成需求／設計規劃，功能尚未實作。真實 ECMX 媒體時長核對、來源 hash 耗時、重啟後 staging cleanup 的實作結果、第三方匯入對時間基準的規則與實際匯入仍須在後續開發驗收確認；目標軟體未指定前，不宣稱已證明匯入相容。產品 runtime、測試與封裝均未變更。
+
 ## 2026-12-04 — Windows／macOS 雙機協作規範
 
 - 狀態：完成

@@ -59,6 +59,14 @@ const state = {
   bilingualLayout: 'source-top',
   showBilingual: true,
   qualityFilter: 'all',
+  pageIndex: null,
+  pageIndexPreviewId: '',
+  pageIndexPreview: null,
+  pageSubtitlePreview: null,
+  pageSubtitleTimeMode: 'video',
+  pageSubtitleModalMode: '',
+  pageSubtitleExportId: '',
+  pageSubtitlePreviousFocus: null,
 };
 
 const ids = [
@@ -123,6 +131,19 @@ document.getElementById('downloadSrt').addEventListener('click', downloadSrt);
 document.getElementById('downloadVtt').addEventListener('click', downloadVtt);
 document.getElementById('downloadAss').addEventListener('click', downloadAss);
 document.getElementById('saveSrt').addEventListener('click', saveSrt);
+document.getElementById('loadEcmxPageIndex').addEventListener('click', () => document.getElementById('ecmxPageIndexFile').click());
+document.getElementById('ecmxPageIndexFile').addEventListener('change', handleEcmxPageIndexFile);
+document.getElementById('exportPageSubtitles').addEventListener('click', openPageSubtitleExportPreview);
+document.getElementById('pageSubtitleModal').addEventListener('click', (event) => {
+  if (event.target.id === 'pageSubtitleModal') closePageSubtitleModal();
+});
+document.getElementById('closePageSubtitleModal').addEventListener('click', closePageSubtitleModal);
+document.getElementById('cancelPageSubtitle').addEventListener('click', closePageSubtitleModal);
+document.getElementById('confirmPageIndexImport').addEventListener('click', confirmEcmxPageIndexImport);
+document.getElementById('confirmPageSubtitleExport').addEventListener('click', confirmPageSubtitleExport);
+document.getElementById('openPageSubtitleFolder').addEventListener('click', openPageSubtitleExportFolder);
+document.getElementById('pageSubtitleModalBody').addEventListener('change', handlePageSubtitleModalChange);
+document.getElementById('pageSubtitleModalBody').addEventListener('click', handlePageSubtitleModalClick);
 document.getElementById('bilingualLayout').addEventListener('change', (event) => {
   state.bilingualLayout = event.target.value;
   renderCueList();
@@ -869,10 +890,334 @@ async function loadProjectPreset() {
     el.reviewVideo.src = data.videoUrl;
     loadSrtText(data.subtitle, `已載入任務 ${jobId}`, data.bilingualCues, data.bilingualLayout);
     loadJobWaveform();
+    loadSavedPageIndex();
     restoreAiOptimizationStatus();
   } catch (error) {
     statusMessage(`載入失敗：${error.message}`);
   }
+}
+
+async function loadSavedPageIndex() {
+  if (!jobId) return;
+  try {
+    const response = await fetch(`${API_BASE}/api/jobs/${encodeURIComponent(jobId)}/page-index`, { cache: 'no-store' });
+    const result = await response.json();
+    if (result.loaded && result.sourceMatches === false) {
+      state.pageIndex = null;
+      updatePageIndexStatus('影片已變更，請重匯');
+      return;
+    }
+    if (!response.ok || !result.ok) throw new Error(result.error || `HTTP ${response.status}`);
+    if (!result.loaded) {
+      state.pageIndex = null;
+      updatePageIndexStatus('尚未匯入');
+      return;
+    }
+    if (!result.sourceMatches) {
+      state.pageIndex = null;
+      updatePageIndexStatus('影片已變更，請重匯');
+      return;
+    }
+    state.pageIndex = result;
+    updatePageIndexStatus(`已載入 ${result.pageCount} 頁`);
+  } catch (error) {
+    state.pageIndex = null;
+    updatePageIndexStatus('索引讀取失敗');
+    statusMessage(`分頁索引無法使用：${error.message}`);
+  }
+}
+
+function updatePageIndexStatus(message) {
+  const badge = document.getElementById('pageIndexStatus');
+  const exportButton = document.getElementById('exportPageSubtitles');
+  badge.textContent = message;
+  badge.title = state.pageIndex?.title || message;
+  exportButton.disabled = !state.pageIndex?.loaded || state.pageIndex?.sourceMatches === false;
+}
+
+async function handleEcmxPageIndexFile(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  if (!jobId) {
+    statusMessage('請先開啟任務，再匯入 ECMX 分頁索引');
+    return;
+  }
+  if (!/\.js$/iu.test(file.name)) {
+    statusMessage('請選擇 ECMX config.js 檔案');
+    return;
+  }
+  const button = document.getElementById('loadEcmxPageIndex');
+  button.disabled = true;
+  updatePageIndexStatus('正在解析…');
+  try {
+    const body = new FormData();
+    body.append('configFile', file, file.name);
+    const response = await fetch(`${API_BASE}/api/jobs/${encodeURIComponent(jobId)}/page-index/preview`, { method: 'POST', body });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || `HTTP ${response.status}`);
+    state.pageIndexPreviewId = result.previewId;
+    state.pageIndexPreview = result;
+    renderEcmxPageIndexImportPreview(result);
+    statusMessage(`已讀取 ${result.pages.length} 頁索引，等待確認`);
+  } catch (error) {
+    updatePageIndexStatus(state.pageIndex?.loaded ? `已載入 ${state.pageIndex.pageCount} 頁` : '尚未匯入');
+    statusMessage(`匯入分頁索引失敗：${error.message}`);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function renderEcmxPageIndexImportPreview(preview) {
+  state.pageSubtitleModalMode = 'import';
+  document.getElementById('pageSubtitleTitle').textContent = '匯入分頁索引預覽';
+  document.getElementById('pageSubtitleDescription').textContent = '確認 ECMX 頁名、來源影片與時長後，才會保存此索引。';
+  const mismatchNote = preview.durationMismatch
+    ? `<p class="page-subtitle-warning">ECMX 宣告時長 ${formatPageSubtitleTime(preview.declaredDuration)}，原始影片實際時長 ${formatPageSubtitleTime(preview.sourceDuration)}，差異 ${formatPageSubtitleTime(Math.abs(preview.durationDifference))}。分頁結尾依原始影片實際時長計算。</p>`
+    : '';
+  const ignoredNote = preview.ignoredNegativeIndexes
+    ? `<p class="page-subtitle-warning">已略過 ${preview.ignoredNegativeIndexes} 筆負時間索引；這些項目不會形成字幕分頁。</p>`
+    : '';
+  document.getElementById('pageSubtitleModalBody').innerHTML = `
+    <div class="page-subtitle-info-grid">
+      <div class="page-subtitle-info"><span>ECMX 標題</span><strong>${escapeHtml(String(preview.title || ''))}</strong></div>
+      <div class="page-subtitle-info"><span>任務原始影片</span><strong>${escapeHtml(String(preview.sourceVideoName || ''))}</strong></div>
+      <div class="page-subtitle-info"><span>ECMX 宣告時長</span><strong>${formatPageSubtitleTime(preview.declaredDuration)}</strong></div>
+      <div class="page-subtitle-info"><span>原始影片實際時長</span><strong>${formatPageSubtitleTime(preview.sourceDuration)}</strong></div>
+    </div>
+    ${renderPageSubtitleTable(preview.pages, 'import')}
+    ${mismatchNote}${ignoredNote}
+    <label class="page-subtitle-confirm"><input id="confirmPageIndexDetails" type="checkbox"><span>我已確認 ECMX 標題、任務原始影片與影片時長相符，並檢查上方頁面索引。</span></label>`;
+  document.getElementById('pageSubtitleModalStatus').textContent = '';
+  document.getElementById('cancelPageSubtitle').textContent = '取消';
+  document.getElementById('cancelPageSubtitle').hidden = false;
+  document.getElementById('confirmPageIndexImport').hidden = false;
+  document.getElementById('confirmPageIndexImport').disabled = true;
+  document.getElementById('confirmPageSubtitleExport').hidden = true;
+  document.getElementById('openPageSubtitleFolder').hidden = true;
+  openPageSubtitleModal();
+}
+
+async function confirmEcmxPageIndexImport() {
+  const button = document.getElementById('confirmPageIndexImport');
+  if (!state.pageIndexPreviewId || !document.getElementById('confirmPageIndexDetails')?.checked) return;
+  button.disabled = true;
+  document.getElementById('pageSubtitleModalStatus').textContent = '正在保存分頁索引…';
+  try {
+    const response = await fetch(`${API_BASE}/api/jobs/${encodeURIComponent(jobId)}/page-index`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ previewId: state.pageIndexPreviewId, confirmed: true }),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || `HTTP ${response.status}`);
+    state.pageIndex = { ...result, loaded: true, sourceMatches: true };
+    state.pageIndexPreviewId = '';
+    state.pageIndexPreview = null;
+    updatePageIndexStatus(`已載入 ${result.pageCount} 頁`);
+    closePageSubtitleModal();
+    statusMessage(`已匯入「${result.title}」：${result.pageCount} 頁`);
+  } catch (error) {
+    button.disabled = false;
+    document.getElementById('pageSubtitleModalStatus').textContent = `匯入失敗：${error.message}`;
+  }
+}
+
+async function openPageSubtitleExportPreview() {
+  if (!jobId || !state.pageIndex?.loaded || state.pageIndex?.sourceMatches === false) {
+    statusMessage('請先匯入並確認有效的 ECMX 分頁索引');
+    return;
+  }
+  if (state.dirty && !await saveSrt({ silent: true })) return;
+  state.pageSubtitleTimeMode = 'video';
+  await refreshPageSubtitlePreview();
+}
+
+async function refreshPageSubtitlePreview() {
+  const button = document.getElementById('exportPageSubtitles');
+  button.disabled = true;
+  statusMessage('正在計算各頁字幕數量…');
+  try {
+    const response = await fetch(`${API_BASE}/api/jobs/${encodeURIComponent(jobId)}/page-subtitles/preview`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ timeMode: state.pageSubtitleTimeMode }),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || `HTTP ${response.status}`);
+    state.pageSubtitlePreview = result;
+    renderPageSubtitleExportPreview(result);
+    statusMessage(`分頁字幕預覽完成：${result.pages.length} 頁`);
+  } catch (error) {
+    statusMessage(`分頁字幕預覽失敗：${error.message}`);
+    if (/原始影片已變更|請重新匯入 config.js/u.test(error.message)) {
+      state.pageIndex = null;
+      updatePageIndexStatus('影片已變更，請重匯');
+    }
+  } finally {
+    button.disabled = !state.pageIndex?.loaded || state.pageIndex?.sourceMatches === false;
+  }
+}
+
+function renderPageSubtitleExportPreview(preview) {
+  state.pageSubtitleModalMode = 'export-preview';
+  state.pageSubtitleExportId = '';
+  document.getElementById('pageSubtitleTitle').textContent = '分頁字幕匯出預覽';
+  document.getElementById('pageSubtitleDescription').textContent = `${preview.title}・${preview.sourceVideoName}`;
+  const crossPageCount = preview.pages.reduce((sum, page) => sum + Number(page.crossPageCueCount || 0), 0);
+  const emptyPageCount = preview.pages.filter((page) => !page.cueCount).length;
+  const crossNote = crossPageCount
+    ? `<p class="page-subtitle-warning">${crossPageCount} 筆跨頁字幕會出現在相鄰頁並裁切時間，請於匯出後人工檢查。</p>`
+    : '';
+  const emptyNote = emptyPageCount
+    ? `<p class="page-subtitle-warning">${emptyPageCount} 頁沒有字幕，不會產生空白 SRT；頁面資訊仍會保存在匯出清單。</p>`
+    : '';
+  document.getElementById('pageSubtitleModalBody').innerHTML = `
+    <label class="page-subtitle-time-mode">時間碼
+      <select id="pageSubtitleTimeMode"><option value="video"${preview.timeMode === 'video' ? ' selected' : ''}>影片時間軸</option><option value="page-zero"${preview.timeMode === 'page-zero' ? ' selected' : ''}>分頁從零開始</option></select>
+    </label>
+    ${renderPageSubtitleTable(preview.pages, 'export')}${crossNote}${emptyNote}`;
+  document.getElementById('pageSubtitleModalStatus').textContent = '';
+  document.getElementById('cancelPageSubtitle').textContent = '取消';
+  document.getElementById('cancelPageSubtitle').hidden = false;
+  document.getElementById('confirmPageIndexImport').hidden = true;
+  document.getElementById('confirmPageSubtitleExport').hidden = false;
+  document.getElementById('confirmPageSubtitleExport').disabled = false;
+  document.getElementById('openPageSubtitleFolder').hidden = true;
+  openPageSubtitleModal();
+}
+
+function renderPageSubtitleTable(pages, mode) {
+  if (!Array.isArray(pages) || !pages.length) return '<p class="page-subtitle-empty">沒有可用的分頁索引。</p>';
+  const heading = mode === 'import'
+    ? '<th>頁面</th><th>原始影片時間範圍</th>'
+    : '<th>頁面</th><th>校閱影片時間範圍</th><th>字幕數</th><th>跨頁字幕</th>';
+  const rows = pages.map((page) => {
+    const range = `${formatPageSubtitleTime(mode === 'import' ? page.start : page.start)} – ${formatPageSubtitleTime(mode === 'import' ? page.end : page.end)}`;
+    const title = escapeHtml(String(page.title || `第 ${page.number} 頁`));
+    return `<tr><td>${Number(page.number) || ''}．${title}</td><td class="page-subtitle-range">${range}</td>${mode === 'export' ? `<td>${Number(page.cueCount) || 0}</td><td>${Number(page.crossPageCueCount) || 0}</td>` : ''}</tr>`;
+  }).join('');
+  return `<div class="page-subtitle-table-wrap"><table class="page-subtitle-table"><thead><tr>${heading}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+async function confirmPageSubtitleExport() {
+  const button = document.getElementById('confirmPageSubtitleExport');
+  if (!state.pageSubtitlePreview) return;
+  button.disabled = true;
+  document.getElementById('pageSubtitleModalStatus').textContent = '正在建立分頁字幕檔…';
+  try {
+    const response = await fetch(`${API_BASE}/api/jobs/${encodeURIComponent(jobId)}/page-subtitles/export`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ timeMode: state.pageSubtitleTimeMode }),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || `HTTP ${response.status}`);
+    state.pageSubtitleExportId = result.exportId;
+    renderPageSubtitleExportComplete(result);
+    statusMessage(`分頁字幕匯出完成：${result.files.length} 個 SRT 檔`);
+  } catch (error) {
+    button.disabled = false;
+    document.getElementById('pageSubtitleModalStatus').textContent = `匯出失敗：${error.message}`;
+  }
+}
+
+function renderPageSubtitleExportComplete(result) {
+  state.pageSubtitleModalMode = 'export-complete';
+  document.getElementById('pageSubtitleTitle').textContent = '分頁字幕匯出完成';
+  document.getElementById('pageSubtitleDescription').textContent = `已完成 ${result.pageCount} 頁索引；產生 ${result.files.length} 個 SRT 檔。`;
+  const rows = result.files.map((file) => `
+    <div class="page-subtitle-download-row"><span>第 ${Number(file.pageNumber)} 頁・${escapeHtml(String(file.name))}（${Number(file.cueCount)} 段）</span>
+      <button class="review-button page-subtitle-download-file" type="button" data-name="${escapeHtml(String(file.name))}" data-export-id="${escapeHtml(String(result.exportId))}">下載</button></div>`).join('');
+  document.getElementById('pageSubtitleModalBody').innerHTML = result.files.length
+    ? `<p class="page-subtitle-confirm">SRT 已保存於此任務的分頁字幕匯出目錄，可逐檔下載或在桌面 APP 開啟資料夾。</p><div class="page-subtitle-downloads">${rows}</div>`
+    : '<p class="page-subtitle-empty">所有頁面皆無字幕，因此只保存匯出清單，沒有產生空白 SRT。</p>';
+  document.getElementById('pageSubtitleModalStatus').textContent = '';
+  document.getElementById('cancelPageSubtitle').textContent = '關閉';
+  document.getElementById('confirmPageIndexImport').hidden = true;
+  document.getElementById('confirmPageSubtitleExport').hidden = true;
+  document.getElementById('openPageSubtitleFolder').hidden = false;
+  document.getElementById('pageSubtitleModal').classList.add('open');
+}
+
+function handlePageSubtitleModalChange(event) {
+  if (event.target.id === 'confirmPageIndexDetails') {
+    document.getElementById('confirmPageIndexImport').disabled = !event.target.checked;
+  }
+  if (event.target.id === 'pageSubtitleTimeMode' && event.target.value !== state.pageSubtitleTimeMode) {
+    state.pageSubtitleTimeMode = event.target.value;
+    refreshPageSubtitlePreview();
+  }
+}
+
+async function handlePageSubtitleModalClick(event) {
+  const button = event.target.closest('.page-subtitle-download-file');
+  if (!button) return;
+  button.disabled = true;
+  try {
+    const query = new URLSearchParams({ exportId: button.dataset.exportId, name: button.dataset.name });
+    const response = await fetch(`${API_BASE}/api/jobs/${encodeURIComponent(jobId)}/page-subtitles/file?${query}`, { cache: 'no-store' });
+    if (!response.ok) {
+      const result = await response.json();
+      throw new Error(result.error || `HTTP ${response.status}`);
+    }
+    downloadBlob(await response.blob(), button.dataset.name);
+  } catch (error) {
+    document.getElementById('pageSubtitleModalStatus').textContent = `下載失敗：${error.message}`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function openPageSubtitleExportFolder() {
+  if (!state.pageSubtitleExportId) return;
+  const button = document.getElementById('openPageSubtitleFolder');
+  button.disabled = true;
+  try {
+    const response = await fetch(`${API_BASE}/api/jobs/${encodeURIComponent(jobId)}/page-subtitles/open-folder`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ exportId: state.pageSubtitleExportId }),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || `HTTP ${response.status}`);
+    document.getElementById('pageSubtitleModalStatus').textContent = '已開啟匯出資料夾';
+  } catch (error) {
+    document.getElementById('pageSubtitleModalStatus').textContent = `開啟失敗：${error.message}`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function openPageSubtitleModal() {
+  const modal = document.getElementById('pageSubtitleModal');
+  if (!modal.classList.contains('open')) state.pageSubtitlePreviousFocus = document.activeElement;
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+  const focusTarget = state.pageSubtitleModalMode === 'import'
+    ? document.getElementById('confirmPageIndexImport')
+    : state.pageSubtitleModalMode === 'export-preview'
+      ? document.getElementById('confirmPageSubtitleExport')
+      : document.getElementById('cancelPageSubtitle');
+  focusTarget.focus();
+}
+
+function closePageSubtitleModal() {
+  const modal = document.getElementById('pageSubtitleModal');
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+  document.getElementById('cancelPageSubtitle').textContent = '取消';
+  if (state.pageSubtitleModalMode === 'import') {
+    state.pageIndexPreviewId = '';
+    state.pageIndexPreview = null;
+  }
+  state.pageSubtitleModalMode = '';
+  state.pageSubtitlePreviousFocus?.focus?.();
+}
+
+function formatPageSubtitleTime(value) {
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? formatSrtTime(number) : '—';
 }
 
 function handleVideoFile(event) {

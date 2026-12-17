@@ -2387,6 +2387,44 @@ code {
   .cue-advanced-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+.page-index-status { color: #647b98; font-size: 12px; white-space: nowrap; }
+.review-top-actions input#ecmxPageIndexFile { display: none; }
+#exportPageSubtitles:disabled { cursor: not-allowed; opacity: .52; box-shadow: none; }
+.page-subtitle-modal { z-index: 90; }
+.page-subtitle-dialog { width: min(760px, calc(100vw - 36px)); max-height: calc(100dvh - 40px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; border: 1px solid #d5e1ef; border-radius: 16px; background: #fff; color: #17355d; box-shadow: 0 24px 70px rgba(0, 28, 68, .25); }
+.page-subtitle-dialog > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 22px; border-bottom: 1px solid #dce6f2; }
+.page-subtitle-dialog > header strong { font-size: 20px; }
+.page-subtitle-dialog > header p { margin: 5px 0 0; color: #647b98; font-size: 13px; line-height: 1.5; }
+.page-subtitle-modal-body { min-height: 0; overflow: auto; padding: 18px 22px; }
+.page-subtitle-table-wrap { overflow: auto; border: 1px solid #d7e2ef; border-radius: 10px; }
+.page-subtitle-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.page-subtitle-table th, .page-subtitle-table td { padding: 9px 11px; border-bottom: 1px solid #e4ebf4; text-align: left; vertical-align: middle; }
+.page-subtitle-table th { background: #f1f6fc; color: #536b89; font-weight: 700; white-space: nowrap; }
+.page-subtitle-table tr:last-child td { border-bottom: 0; }
+.page-subtitle-range { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.page-subtitle-empty { margin: 0; padding: 18px; color: #687e99; text-align: center; }
+.page-subtitle-info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.page-subtitle-info { min-width: 0; padding: 11px 12px; border: 1px solid #dce6f2; border-radius: 9px; background: #f8fbff; }
+.page-subtitle-info span { display: block; margin-bottom: 4px; color: #68809c; font-size: 11px; }
+.page-subtitle-info strong { display: block; overflow-wrap: anywhere; color: #1b3a62; font-size: 13px; }
+.page-subtitle-confirm { display: flex; align-items: flex-start; gap: 9px; margin-top: 14px; padding: 11px 12px; border: 1px solid #bbd7f7; border-radius: 9px; background: #f1f7ff; color: #254a78; font-size: 13px; line-height: 1.5; }
+.page-subtitle-confirm input { margin-top: 3px; accent-color: #1678ed; }
+.page-subtitle-warning { margin: 14px 0 0; padding: 10px 12px; border: 1px solid #f1d7a4; border-radius: 9px; background: #fff8e9; color: #8b5b13; font-size: 13px; line-height: 1.45; }
+.page-subtitle-danger { border-color: #f0c5bf; background: #fff4f2; color: #91342a; }
+.page-subtitle-modal-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding: 14px 22px 18px; border-top: 1px solid #dce6f2; background: #f8fbff; }
+.page-subtitle-modal-actions > span { margin-right: auto; color: #647b98; font-size: 12px; }
+.page-subtitle-downloads { display: grid; gap: 8px; margin-top: 14px; }
+.page-subtitle-download-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; border: 1px solid #dce6f2; border-radius: 8px; }
+.page-subtitle-download-row > span { min-width: 0; overflow-wrap: anywhere; color: #28486f; font-size: 13px; }
+.page-subtitle-dialog :focus-visible { outline: 3px solid #7fb9fa; outline-offset: 2px; }
+@media (max-width: 720px) {
+  .page-subtitle-dialog { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); }
+  .page-subtitle-dialog > header, .page-subtitle-modal-body { padding: 14px; }
+  .page-subtitle-modal-actions { padding: 12px 14px 14px; }
+  .page-subtitle-info-grid { grid-template-columns: 1fr; }
+  .page-subtitle-table { min-width: 520px; }
+}
+
 /* 0.22.1 — 首頁總覽：依核定畫面保留深藍側欄與雙欄專案儀表板 */
 .main {
   display: block;

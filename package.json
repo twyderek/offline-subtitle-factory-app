@@ -1,6 +1,6 @@
 {
   "name": "offline-subtitle-factory",
-  "version": "0.52.0",
+  "version": "0.60.0",
   "private": true,
   "type": "module",
   "description": "Local-first offline subtitle generation frontend MVP.",
@@ -28,8 +28,8 @@
     "acceptance:whisper:integrity-fault-injection": "node scripts/accept-whisper-long-media-integrity-fault-injection.mjs",
     "acceptance:provider": "node scripts/probe-provider-live.mjs",
     "probe:breeze": "node scripts/probe-breeze-asr.mjs",
-  "test": "node scripts/test-whisper-fallback-policy.mjs && node scripts/test-whisper-long-media-integrity.mjs && node scripts/test-whisper-long-media-evidence.mjs && node scripts/test-whisper-models.mjs && node scripts/test-whisper-model-download.mjs && node scripts/test-whisper-srt.mjs && node scripts/test-breeze-asr.mjs && node scripts/test-report-optimizations.mjs && node scripts/test-electron-main.mjs && node scripts/test-project-preflight.mjs && node scripts/test-standing-authorization.mjs && node scripts/test-project-docs-validator.mjs && node scripts/test-media-edit.mjs && node scripts/test-bilingual-subtitles.mjs && node scripts/test-subtitle-quality.mjs && node scripts/test-whisper-quality.mjs && node scripts/test-ai-fetch.mjs && node scripts/test-ai-optimizer.mjs && node scripts/test-ai-providers.mjs && node scripts/test-ollama-offline-process.mjs && node scripts/test-ollama-ui-offline.mjs && node scripts/test-ollama-batch-stream.mjs && node scripts/test-review-ui.mjs && node scripts/test-youtube-ui-cli.mjs && node scripts/test-core.mjs",
-    "check": "npm run docs:check && node --check server.mjs && node --check public/app.js && node --check public/review.js && node --check public/trim.js && node --check electron/main.mjs && node --check scripts/probe-ollama-product-offline.mjs && node --check scripts/verify-electron-ollama-ui.mjs && node --check scripts/verify-electron-ollama-ui-offline.mjs && node --check scripts/test-ollama-offline-process.mjs && node --check scripts/test-ollama-ui-offline.mjs && node --check lib/ai/managed-child-process.mjs && node --check lib/electron-devtools-target.mjs && node --check lib/process-group-cleanup.mjs && node --check lib/runner-provenance.mjs && npm test",
+    "test": "node scripts/test-whisper-fallback-policy.mjs && node scripts/test-whisper-long-media-integrity.mjs && node scripts/test-whisper-long-media-evidence.mjs && node scripts/test-whisper-models.mjs && node scripts/test-whisper-model-download.mjs && node scripts/test-whisper-srt.mjs && node scripts/test-breeze-asr.mjs && node scripts/test-report-optimizations.mjs && node scripts/test-electron-main.mjs && node scripts/test-project-preflight.mjs && node scripts/test-standing-authorization.mjs && node scripts/test-project-docs-validator.mjs && node scripts/test-media-edit.mjs && node scripts/test-bilingual-subtitles.mjs && node scripts/test-subtitle-quality.mjs && node scripts/test-whisper-quality.mjs && node scripts/test-ai-fetch.mjs && node scripts/test-ai-optimizer.mjs && node scripts/test-ai-providers.mjs && node scripts/test-ollama-offline-process.mjs && node scripts/test-ollama-ui-offline.mjs && node scripts/test-ollama-batch-stream.mjs && node scripts/test-review-ui.mjs && node scripts/test-youtube-ui-cli.mjs && node scripts/test-core.mjs && node scripts/test-release-pipeline.mjs && node scripts/test-macos-bundle-identity.mjs && node scripts/test-page-subtitle-export.mjs",
+    "check": "npm run docs:check && node --check server.mjs && node --check public/app.js && node --check public/review.js && node --check public/trim.js && node --check electron/main.mjs && node --check scripts/probe-ollama-product-offline.mjs && node --check scripts/verify-electron-ollama-ui.mjs && node --check scripts/verify-electron-ollama-ui-offline.mjs && node --check scripts/test-ollama-offline-process.mjs && node --check scripts/test-ollama-ui-offline.mjs && node --check lib/ai/managed-child-process.mjs && node --check lib/electron-devtools-target.mjs && node --check lib/process-group-cleanup.mjs && node --check lib/runner-provenance.mjs && node --check lib/macos-bundle-identity.mjs && node --check scripts/validate-release-source.mjs && node --check scripts/verify-build-artifacts.mjs && node --check scripts/assemble-release-assets.mjs && node --check scripts/stage-platform-artifacts.mjs && node --check scripts/check-release-draft.mjs && node --check scripts/test-release-pipeline.mjs && node --check scripts/test-macos-bundle-identity.mjs && npm test",
     "runtime:manifest": "node scripts/write-runtime-manifest.mjs --target=win32-x64",
     "runtime:manifest:mac": "node scripts/write-runtime-manifest.mjs --target=darwin-arm64",
     "runtime:verify": "node scripts/verify-runtime-package.mjs --target=win32-x64",
@@ -40,7 +40,8 @@
     "electron:build:unsigned": "npm run runtime:manifest && npm run runtime:verify && electron-builder --win --x64 --publish never",
     "electron:build": "npm run runtime:manifest && npm run runtime:verify && npm run codesign:windows:assert && electron-builder --win --x64 --publish never && npm run codesign:windows:verify",
     "electron:build:mac:dir": "npm run runtime:manifest:mac && npm run runtime:verify:mac && electron-builder --mac --arm64 --dir",
-    "electron:build:mac": "npm run runtime:manifest:mac && npm run runtime:verify:mac && electron-builder --mac --arm64"
+    "electron:build:mac": "npm run runtime:manifest:mac && npm run runtime:verify:mac && electron-builder --mac --arm64",
+    "runtime:prepare:mac": "bash scripts/prepare-macos-runtime.sh"
   },
   "engines": {
     "node": ">=22.12.0"
@@ -84,6 +85,7 @@
       "RELEASE-NOTES-0.50.0.md",
       "RELEASE-NOTES-0.51.0.md",
       "RELEASE-NOTES-0.52.0.md",
+      "RELEASE-NOTES-0.60.0.md",
       "package.json",
       ".gitignore",
       "!**/.env",
