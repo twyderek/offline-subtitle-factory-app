@@ -1159,6 +1159,24 @@ try {
   const trimCreatedResponse = await api('/api/jobs', { method: 'POST', body: trimForm });
   assert.equal(trimCreatedResponse.status, 201, '修剪測試任務應建立成功');
   const trimCreated = await trimCreatedResponse.json();
+  const trimSourceBilingual = [
+    { id: 1, start: 0.5, end: 1.5, sourceText: '跨越起點原文', translatedText: '跨越起點譯文' },
+    { id: 2, start: 1.5, end: 2.5, sourceText: '保留段落原文', translatedText: '保留段落譯文' },
+    { id: 3, start: 2.5, end: 3.5, sourceText: '跨越終點原文', translatedText: '跨越終點譯文' },
+  ];
+  const trimSourceSubtitle = '1\n00:00:00,500 --> 00:00:01,500\n跨越起點原文\n跨越起點譯文\n\n2\n00:00:01,500 --> 00:00:02,500\n保留段落原文\n保留段落譯文\n\n3\n00:00:02,500 --> 00:00:03,500\n跨越終點原文\n跨越終點譯文\n';
+  const trimReviewPackageResponse = await api(`/api/jobs/${trimCreated.jobId}/save-review-package`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      subtitle: trimSourceSubtitle,
+      bilingualCues: trimSourceBilingual,
+      bilingualLayout: 'source-top',
+      settings: { fontFamily: 'Arial', fontSize: 48, fontColor: '#ffffff', outlineColor: '#000000', outlineWidth: 2, subtitlePosition: 'bottom', marginV: 48, bold: false },
+      manifest: { cueCount: trimSourceBilingual.length },
+    }),
+  });
+  assert.equal(trimReviewPackageResponse.status, 200, '修剪前雙語校閱包應可建立');
   const planResponse = await api(`/api/jobs/${trimCreated.jobId}/edit-plan`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -1180,12 +1198,144 @@ try {
   const trimReview = await trimReviewResponse.json();
   assert.match(trimReview.videoUrl, /working\/media-trimmed\.mp4/);
   assert.match(trimReview.subtitle, /00:00:00,000 --> 00:00:00,500/);
+  assert.deepEqual(trimReview.bilingualCues.map(({ start, end }) => [start, end]), [[0, 0.5], [0.5, 1.5], [1.5, 2]], '裁切後雙語 cue 必須對齊修剪影片時間軸');
+  assert.equal(trimReview.bilingualCues[1].translatedText, '保留段落譯文', '裁切時間重算必須保留譯文');
+
+  const ecmxConfig = 'var config = {"title":"修剪測試課程","duration":4,"index":[{"time":0,"title":"第一頁"},{"time":1000,"title":"第二頁"},{"time":2000,"title":"第三頁"},{"time":3000,"title":"第四頁"}]};';
+  const ecmxWithExtraField = new FormData();
+  ecmxWithExtraField.set('configFile', new Blob([ecmxConfig], { type: 'text/javascript' }), 'config.js');
+  ecmxWithExtraField.set('unexpected', '欄位超限');
+  const extraFieldResponse = await api(`/api/jobs/${trimCreated.jobId}/page-index/preview`, { method: 'POST', body: ecmxWithExtraField });
+  assert.equal(extraFieldResponse.status, 400, 'ECMX 預覽不得接受超出 0 個上限的表單欄位');
+  const ecmxWithMultipleFiles = new FormData();
+  ecmxWithMultipleFiles.append('configFile', new Blob([ecmxConfig], { type: 'text/javascript' }), 'config.js');
+  ecmxWithMultipleFiles.append('configFile', new Blob([ecmxConfig], { type: 'text/javascript' }), 'duplicate.js');
+  const multipleFileResponse = await api(`/api/jobs/${trimCreated.jobId}/page-index/preview`, { method: 'POST', body: ecmxWithMultipleFiles });
+  assert.equal(multipleFileResponse.status, 400, 'ECMX 預覽不得接受超出 1 個上限的檔案');
+  const oversizedEcmxForm = new FormData();
+  oversizedEcmxForm.set('configFile', new Blob([ecmxConfig, ' '.repeat(1_048_576)], { type: 'text/javascript' }), 'oversized-config.js');
+  const oversizedEcmxResponse = await api(`/api/jobs/${trimCreated.jobId}/page-index/preview`, { method: 'POST', body: oversizedEcmxForm });
+  const oversizedEcmx = await oversizedEcmxResponse.json();
+  assert.equal(oversizedEcmxResponse.status, 400, 'ECMX 預覽不得接受大於 1 MiB 的 config.js');
+  assert.match(oversizedEcmx.error, /上限 1 MB/, '檔案大小錯誤須回報此端點實際上限');
+  const ecmxForm = new FormData();
+  ecmxForm.set('configFile', new Blob([ecmxConfig], { type: 'text/javascript' }), 'config.js');
+  const ecmxPreviewResponse = await api(`/api/jobs/${trimCreated.jobId}/page-index/preview`, { method: 'POST', body: ecmxForm });
+  const ecmxPreview = await ecmxPreviewResponse.json();
+  assert.equal(ecmxPreviewResponse.status, 200, `ECMX 索引預覽失敗：${JSON.stringify(ecmxPreview)}`);
+  assert.equal(ecmxPreview.pages.length, 4, 'ECMX 預覽應列出四個頁區間');
+  const ecmxCommitResponse = await api(`/api/jobs/${trimCreated.jobId}/page-index`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmed: true, previewId: ecmxPreview.previewId }),
+  });
+  const ecmxCommit = await ecmxCommitResponse.json();
+  assert.equal(ecmxCommitResponse.status, 200, `ECMX 索引確認失敗：${JSON.stringify(ecmxCommit)}`);
+  const pagePreviewResponse = await api(`/api/jobs/${trimCreated.jobId}/page-subtitles/preview`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ timeMode: 'video' }),
+  });
+  const pagePreview = await pagePreviewResponse.json();
+  assert.equal(pagePreviewResponse.status, 200, `修剪後分頁字幕預覽失敗：${JSON.stringify(pagePreview)}`);
+  assert.deepEqual(pagePreview.pages.map(({ number, start, end, cueCount }) => [number, start, end, cueCount]), [[2, 0, 1, 2], [3, 1, 2, 2]], '修剪後分頁須裁切至有效影片並以當前時間軸表示');
+  assert.equal(pagePreview.pages[0].crossPageCueCount, 1, '跨頁字幕須回報人工檢查數量');
+  const pageExportResponse = await api(`/api/jobs/${trimCreated.jobId}/page-subtitles/export`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ timeMode: 'video' }),
+  });
+  const pageExport = await pageExportResponse.json();
+  assert.equal(pageExportResponse.status, 200, `分頁字幕匯出失敗：${JSON.stringify(pageExport)}`);
+  assert.deepEqual(pageExport.files.map(({ pageNumber }) => pageNumber), [2, 3], '無字幕的頁面不應建立空白 SRT');
+  const pageTwoFileResponse = await api(`/api/jobs/${trimCreated.jobId}/page-subtitles/file?exportId=${encodeURIComponent(pageExport.exportId)}&name=${encodeURIComponent(pageExport.files[0].name)}`);
+  assert.equal(pageTwoFileResponse.status, 200, '完成的分頁字幕檔應可安全下載');
+  assert.match(await pageTwoFileResponse.text(), /跨越起點原文\n跨越起點譯文/);
+  const pageZeroExportResponse = await api(`/api/jobs/${trimCreated.jobId}/page-subtitles/export`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ timeMode: 'page-zero' }),
+  });
+  assert.equal(pageZeroExportResponse.status, 200, '頁內時間模式應可匯出');
+  const pageZeroExport = await pageZeroExportResponse.json();
+  const pageThreeFileResponse = await api(`/api/jobs/${trimCreated.jobId}/page-subtitles/file?exportId=${encodeURIComponent(pageZeroExport.exportId)}&name=${encodeURIComponent(pageZeroExport.files[1].name)}`);
+  assert.match(await pageThreeFileResponse.text(), /00:00:00,000 --> 00:00:00,500/, '頁內時間模式輸出時間碼應從零開始');
+  const pageExportsResponse = await api(`/api/jobs/${trimCreated.jobId}/page-subtitles/exports`);
+  assert.equal((await pageExportsResponse.json()).exports.length, 2, '只應列出完成的分頁字幕版本');
+
+  const reviewTimelinePath = path.join(dataDir, trimCreated.jobId, 'review-output', 'review-timeline.json');
+  const restoreWithoutTrimSaveResponse = await api(`/api/jobs/${trimCreated.jobId}/trim`, { method: 'DELETE' });
+  assert.equal(restoreWithoutTrimSaveResponse.status, 200, '修剪前保存的校閱包應可直接還原原始影片');
+  const unchangedReviewResponse = await api(`/api/jobs/${trimCreated.jobId}/review-data`);
+  const unchangedReview = await unchangedReviewResponse.json();
+  assert.equal(unchangedReviewResponse.status, 200);
+  assert.deepEqual(unchangedReview.bilingualCues.map(({ start, end }) => [start, end]), [[0.5, 1.5], [1.5, 2.5], [2.5, 3.5]], '修剪期間未重新保存時，還原不得偏移原始時間碼');
+  assert.equal(JSON.parse(fs.readFileSync(reviewTimelinePath, 'utf8')).mode, 'source', '未於修剪中保存時，原始時間基準須維持不變');
+
+  const applyTrimAgain = async () => {
+    const plan = await api(`/api/jobs/${trimCreated.jobId}/edit-plan`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ in: 1, out: 3, strategy: 'precise' }),
+    });
+    assert.equal(plan.status, 200, '還原後應可再次設定修剪區間');
+    const started = await api(`/api/jobs/${trimCreated.jobId}/apply-trim`, { method: 'POST' });
+    assert.equal(started.status, 202, '還原後應可再次套用修剪');
+    const completed = await waitForTrim(trimCreated.jobId, ['completed', 'failed'], 45000);
+    assert.equal(completed.status, 'completed', completed.message);
+    const reviewResponse = await api(`/api/jobs/${trimCreated.jobId}/review-data`);
+    const review = await reviewResponse.json();
+    assert.equal(reviewResponse.status, 200, '再次修剪後應可載入目前時間軸的字幕');
+    return review;
+  };
+
+  const autosaveTrimReview = await applyTrimAgain();
+  const saveTrimmedReviewResponse = await api(`/api/jobs/${trimCreated.jobId}/save-review`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ subtitle: autosaveTrimReview.subtitle, bilingualCues: autosaveTrimReview.bilingualCues, bilingualLayout: 'source-top' }),
+  });
+  assert.equal(saveTrimmedReviewResponse.status, 200, '修剪影片時間軸上的校閱字幕應可自動保存');
+  assert.equal(JSON.parse(fs.readFileSync(reviewTimelinePath, 'utf8')).mode, 'trimmed', '校閱自動保存須記錄修剪時間基準');
+  const autosaveRestoreResponse = await api(`/api/jobs/${trimCreated.jobId}/trim`, { method: 'DELETE' });
+  assert.equal(autosaveRestoreResponse.status, 200, '只經自動保存的修剪字幕應可還原原始影片');
+  const autosaveRestoredResponse = await api(`/api/jobs/${trimCreated.jobId}/review-data`);
+  const autosaveRestored = await autosaveRestoredResponse.json();
+  assert.deepEqual(autosaveRestored.bilingualCues.map(({ start, end }) => [start, end]), [[1, 1.5], [1.5, 2.5], [2.5, 3]], '只經 save-review 保存後 restore 應加回 trim-in');
+
+  const packageTrimReview = await applyTrimAgain();
+  const saveTrimmedPackageResponse = await api(`/api/jobs/${trimCreated.jobId}/save-review-package`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      subtitle: packageTrimReview.subtitle,
+      bilingualCues: packageTrimReview.bilingualCues,
+      bilingualLayout: 'source-top',
+      settings: { fontFamily: 'Arial', fontSize: 48, fontColor: '#ffffff', outlineColor: '#000000', outlineWidth: 2, subtitlePosition: 'bottom', marginV: 48, bold: false },
+      manifest: { cueCount: packageTrimReview.bilingualCues.length },
+    }),
+  });
+  assert.equal(saveTrimmedPackageResponse.status, 200, '修剪影片時間軸上的完整校閱包應可保存');
+  const savedTrimManifest = JSON.parse(fs.readFileSync(path.join(dataDir, trimCreated.jobId, 'review-output', 'export-manifest.json'), 'utf8'));
+  assert.equal(savedTrimManifest.reviewTimeline, 'trimmed', '校閱包 manifest 須標示修剪時間基準');
   const restoreResponse = await api(`/api/jobs/${trimCreated.jobId}/trim`, { method: 'DELETE' });
-  assert.equal(restoreResponse.status, 200, '應可還原原始影片');
+  assert.equal(restoreResponse.status, 200, '由完整校閱包保存的修剪字幕應可還原原始影片');
+  assert.equal(fs.existsSync(path.join(dataDir, trimCreated.jobId, 'review-output', 'trimmed-bilingual-cues.json')), false, '還原原片時應清除修剪版雙語時間軸');
+  const restoredReviewResponse = await api(`/api/jobs/${trimCreated.jobId}/review-data`);
+  const restoredReview = await restoredReviewResponse.json();
+  assert.equal(restoredReviewResponse.status, 200, '還原原片後應能重新載入校閱字幕');
+  assert.deepEqual(restoredReview.bilingualCues.map(({ start, end }) => [start, end]), [[1, 1.5], [1.5, 2.5], [2.5, 3]], 'save-review-package 後 restore 應加回 trim-in');
+  assert.match(restoredReview.subtitle, /00:00:01,000 --> 00:00:01,500/, '還原後 SRT 時間碼須對齊原始影片');
+  assert.equal(JSON.parse(fs.readFileSync(reviewTimelinePath, 'utf8')).mode, 'source', '還原後校閱字幕時間基準須標示為原始影片');
   const restoredPlanResponse = await api(`/api/jobs/${trimCreated.jobId}/edit-plan`);
   const restoredPlan = await restoredPlanResponse.json();
   assert.equal(restoredPlan.plan, null);
   assert.ok(Math.abs(restoredPlan.effectiveDuration - 4) < 0.5, '還原後應重新使用原始影片');
+  const restoredPagePreviewResponse = await api(`/api/jobs/${trimCreated.jobId}/page-subtitles/preview`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ timeMode: 'video' }),
+  });
+  const restoredPagePreview = await restoredPagePreviewResponse.json();
+  assert.equal(restoredPagePreviewResponse.status, 200, '還原原片後應可重新預覽頁字幕');
+  assert.deepEqual(restoredPagePreview.pages.map(({ number, start, end, cueCount }) => [number, start, end, cueCount]), [[1, 0, 1, 0], [2, 1, 2, 2], [3, 2, 3, 2], [4, 3, 4, 0]], '還原後分頁預覽須同時使用原片頁界與原始時間軸');
+  const restoredPageExportResponse = await api(`/api/jobs/${trimCreated.jobId}/page-subtitles/export`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ timeMode: 'video' }),
+  });
+  const restoredPageExport = await restoredPageExportResponse.json();
+  assert.equal(restoredPageExportResponse.status, 200, '還原原片後應可再次匯出頁字幕');
+  const restoredPageFileResponse = await api(`/api/jobs/${trimCreated.jobId}/page-subtitles/file?exportId=${encodeURIComponent(restoredPageExport.exportId)}&name=${encodeURIComponent(restoredPageExport.files[0].name)}`);
+  assert.match(await restoredPageFileResponse.text(), /00:00:01,000 --> 00:00:01,500/, '還原後匯出的分頁 SRT 須使用原片時間碼');
 
   if (process.env.OFFLINE_SUBTITLE_TEST_ASR_AUDIO) {
     const audioPath = path.resolve(process.env.OFFLINE_SUBTITLE_TEST_ASR_AUDIO);

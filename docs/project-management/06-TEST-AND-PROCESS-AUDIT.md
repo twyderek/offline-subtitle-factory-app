@@ -1,5 +1,15 @@
 # 功能測試與流程稽核
 
+## 2026-12-17 FR-028 v0.60.0 驗證紀錄（round3 程式複審有條件通過，候選建置中）
+
+- focused `node scripts/test-page-subtitle-export.mjs` 通過 parser、惡意尾碼／非法 JSON 拒絕、頁界正規化、裁切映射、雙語 cue 切分、檔名、安全保存、寫入失敗復原及 stale staging 清理。
+- round1 finding F-001 修正 multipart option／result map shadowing，Busboy 收到數值上限；`test-core` 新增多檔、額外欄位及 config.js 超過 1 MiB 的拒絕案例，且錯誤訊息回報實際檔案上限。F-002 修正修剪中保存後還原原片的時間軸，`review-timeline.json` 標記保存基準並於 restore 加回 trim-in；core 現分別覆蓋「trim 前保存直接 restore」、「trim 後僅 save-review 再 restore」、「trim 後僅 save-review-package 再 restore」，並確認 review-data、頁面預覽及 SRT export 的原片時間碼。
+- `node scripts/test-review-ui.mjs` 通過分頁匯入／匯出控制項與既有校閱 UI contract。以合成 4 秒 MP4 建立任務並用 Chrome headless 1600×1000 實際載入校閱頁，確認上方「匯入分頁索引」及字幕下載列「匯出分頁字幕」位置；畫面證據 `docs/project-management/evidence/2026-12-17-fr-028-v060-review-ui.png`，未留下使用者資料或安裝 App。
+- `OFFLINE_SUBTITLE_TEST_TOOLS_DIR='/Users/nycu/Documents/離線字幕工廠/offline-subtitle-factory-app/tools' npm run check` exit 0，包含完整 regression、YouTube posttest 與兩項修正測試；`git diff --check` exit 0。乾淨 worktree 首次不帶 runtime tools 的 `npm run check` 在既有 core ASR mock 報 `needs-action`，使用原工作目錄只讀工具路徑後通過。Release workflow 亦會先安裝 pinned runtime 再執行完整 check。
+- `npm audit --omit=dev` 為 0 vulnerabilities；完整 `npm audit` exit 1，development／build dependency graph 有 12 moderate、1 high。一般 `npm audit fix` 將鎖定版 semver 更新至 7.8.6，但 `tar` high 與 electron-builder/minimatch moderate 仍在；不使用 `--force` 降級 electron-builder 26.18.1。
+- release workflow shell preflight：`bash -n scripts/prepare-macos-runtime.sh` 與系統 Ruby `YAML.load_file('.github/workflows/release.yml')` 均通過。此機未安裝 `pwsh`，PowerShell runtime／build script 由 Windows runner 負責檢查；GitHub 預設分支目前仍缺 `Release Build` workflow，須先合併 PR 才可 dispatch。
+- round3 獨立複審確認 F-001／F-002／F-004／F-005 已關閉，未發現新的高／中嚴重度程式問題；完整結論及六面向限制見 `docs/project-management/reviews/2026-12-17-fr-028-v060-round3.md`。結論為有條件通過程式修正複審，F-003 要求先將 workflow 合併至預設分支 `main` 再 dispatch。最終 source SHA 上的 macOS／Windows 封裝、遠端 draft assets 與公開資產核對尚待完成，以上本機證據不代表 Release gate 通過。
+
 ## 2026-11-30 electron-builder 26.18.1 v26 minor-line upgrade validation
 
 - `npm ls electron-builder --depth=0` reports `26.18.1`; `package.json` range is `^26.18.1`, lockfile resolves `26.18.1`; Electron remains `43.8.13`, app version remains `0.52.0`.

@@ -23,6 +23,20 @@ import { aiEndpointPrivacy, isLocalAiProvider, isLoopbackAiUrl, localAiCandidate
 import { inspectModelCapabilities } from './lib/ai/model-capabilities.mjs';
 import { glossaryToCsv, normalizeProjectAiSettings, parseGlossaryCsv } from './lib/ai/project-tools.mjs';
 import { canonicalizeLanguageTag, normalizeLanguageTag } from './lib/ai/languages.mjs';
+import { parseEcmxPageIndex, MAX_ECMX_CONFIG_BYTES } from './lib/ecmx-page-index.mjs';
+import { mapBilingualCuesFromTrim, mapBilingualCuesToTrim, mapPageRangesToCurrentTimeline, safePageSubtitleFilename, splitBilingualCuesByPage } from './lib/page-subtitle-split.mjs';
+import {
+  cleanupStalePageSubtitleStaging,
+  createExportId,
+  hashFileSha256,
+  isExportId,
+  listCompletedPageSubtitleExports,
+  loadPageIndex,
+  resolveCompletedPageSubtitleExportDirectory,
+  resolveCompletedPageSubtitleFile,
+  savePageIndex,
+  writePageSubtitleExport,
+} from './lib/page-subtitle-storage.mjs';
 
 const appDir = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(appDir, 'public');
@@ -98,6 +112,7 @@ const runningWaveforms = new Map();
 const runningThumbnails = new Map();
 const runningTrims = new Map();
 const aiOptimizationJobs = new Map();
+const pageIndexPreviews = new Map();
 const jobQueue = [];
 const configuredMaxConcurrentJobs = Number(process.env.OFFLINE_SUBTITLE_MAX_JOBS || 1);
 const maxConcurrentJobs = Number.isFinite(configuredMaxConcurrentJobs)
@@ -228,11 +243,14 @@ async function readJsonBody(req) {
   return JSON.parse((await readRequest(req)).toString('utf8') || '{}');
 }
 
-function streamMultipart(req, tempDir) {
+function streamMultipart(req, tempDir, { files: fileLimit = 4, fields: fieldLimit = 50, fieldSize = 1024 * 1024, fileSize = 2 * 1024 * 1024 * 1024 } = {}) {
   return new Promise((resolve, reject) => {
     fs.mkdirSync(tempDir, { recursive: true });
-    const fields = {};
-    const files = {};
+    const parsedFields = {};
+    const parsedFiles = {};
+    const maxFileSizeLabel = fileSize >= 1024 ** 3
+      ? `${fileSize / (1024 ** 3)} GB`
+      : fileSize >= 1024 ** 2 ? `${fileSize / (1024 ** 2)} MB` : `${fileSize / 1024} KB`;
     const writes = [];
     const tempPaths = [];
     let settled = false;
@@ -254,7 +272,7 @@ function streamMultipart(req, tempDir) {
     try {
       parser = Busboy({
         headers: req.headers,
-        limits: { files: 4, fields: 50, fieldSize: 1024 * 1024, fileSize: 2 * 1024 * 1024 * 1024 },
+        limits: { files: fileLimit, fields: fieldLimit, fieldSize, fileSize },
       });
     } catch (error) {
       fail(error);
@@ -262,7 +280,7 @@ function streamMultipart(req, tempDir) {
     }
 
     parser.on('field', (name, value) => {
-      fields[name] = value.trim();
+      parsedFields[name] = value.trim();
     });
     parser.on('file', (name, file, info) => {
       const submittedName = String(info.filename || '').trim();
@@ -276,13 +294,13 @@ function streamMultipart(req, tempDir) {
       tempPaths.push(tempPath);
       let size = 0;
       file.on('data', (chunk) => { size += chunk.length; });
-      file.on('limit', () => fail(new Error(`檔案過大：${filename}（上限 2GB）`)));
+      file.on('limit', () => fail(new Error(`檔案過大：${filename}（上限 ${maxFileSizeLabel}）`)));
       file.on('error', fail);
       output.on('error', fail);
       const completed = new Promise((resolveWrite, rejectWrite) => {
         output.on('finish', () => {
           if (size > 0) {
-            files[name] = { filename, path: tempPath, size, mimeType: info.mimeType };
+            parsedFiles[name] = { filename, path: tempPath, size, mimeType: info.mimeType };
           } else {
             try { fs.unlinkSync(tempPath); } catch {}
           }
@@ -301,7 +319,7 @@ function streamMultipart(req, tempDir) {
       try {
         await Promise.all(writes);
         settled = true;
-        resolve({ fields, files, cleanup });
+        resolve({ fields: parsedFields, files: parsedFiles, cleanup });
       } catch (error) {
         fail(error);
       }
@@ -3120,6 +3138,167 @@ function getEffectiveVideoPath(job) {
   return resolveEffectiveMediaPath(job.jobRoot, getOriginalVideoPath(job));
 }
 
+function pageSubtitleHttpError(message, statusCode = 400) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+async function verifiedPageIndex(job) {
+  const saved = loadPageIndex(job.jobRoot);
+  if (!saved) throw pageSubtitleHttpError('尚未匯入 ECMX 分頁索引', 404);
+  const originalPath = getOriginalVideoPath(job);
+  if (!originalPath) throw pageSubtitleHttpError('找不到任務的原始影片，請重新選取影片並匯入 config.js', 409);
+  const currentHash = await hashFileSha256(originalPath);
+  if (currentHash !== saved.sourceVideoSha256) {
+    throw pageSubtitleHttpError('原始影片已變更，拒絕使用舊分頁索引；請重新匯入 config.js', 409);
+  }
+  return { saved, originalPath, currentHash };
+}
+
+async function pageSubtitleCurrentTimeline(job, saved) {
+  const originalPath = getOriginalVideoPath(job);
+  const effectivePath = getEffectiveVideoPath(job);
+  if (!originalPath || !effectivePath) throw pageSubtitleHttpError('找不到任務影片，無法建立分頁字幕', 409);
+  const [sourceDuration, currentDuration] = await Promise.all([
+    probeDurationSeconds(originalPath),
+    probeDurationSeconds(effectivePath),
+  ]);
+  if (sourceDuration <= 0 || currentDuration <= 0) throw pageSubtitleHttpError('無法讀取原始或目前校閱影片時長', 422);
+  if (Math.abs(sourceDuration - saved.sourceDuration) > 0.05) {
+    throw pageSubtitleHttpError('原始影片時長與已保存的分頁索引不一致，請重新匯入 config.js', 409);
+  }
+  const editPlan = path.resolve(effectivePath) === path.resolve(originalPath) ? null : readEditPlan(job.jobRoot);
+  const pages = mapPageRangesToCurrentTimeline(saved.pages, editPlan);
+  if (pages.some((page) => page.end > currentDuration + 0.05)) {
+    throw pageSubtitleHttpError('分頁時間範圍超出目前校閱影片，請確認修剪設定或重新匯入索引', 409);
+  }
+  return { sourceDuration, currentDuration, effectivePath, pages };
+}
+
+function readSavedBilingualReviewCues(job) {
+  const subtitlePath = getReviewSubtitlePath(job);
+  if (!subtitlePath) throw pageSubtitleHttpError('找不到已保存的校閱字幕，請先儲存字幕', 409);
+  return readReviewBilingualCues(job, subtitlePath, fs.readFileSync(subtitlePath, 'utf8'));
+}
+
+function reviewCuesMatchSrt(cues, srtCues) {
+  return cues.length === srtCues.length && cues.every((cue, index) => (
+    Math.abs(cue.start - srtCues[index].start) <= 0.001 && Math.abs(cue.end - srtCues[index].end) <= 0.001
+  ));
+}
+
+function readReviewBilingualCues(job, subtitlePath, subtitleText) {
+  let srtCues;
+  try {
+    srtCues = parseSrtBilingual(subtitleText);
+  } catch {
+    throw pageSubtitleHttpError('已保存的 SRT 格式無效，無法匯出分頁字幕', 422);
+  }
+  const reviewOutput = path.join(job.jobRoot, 'review-output');
+  const sourceBilingualPath = path.join(reviewOutput, 'bilingual-cues.json');
+  const trimmedBilingualPath = path.join(reviewOutput, 'trimmed-bilingual-cues.json');
+  const trimmedSubtitlePath = path.join(reviewOutput, 'trimmed.srt');
+  const usingTrimmedSrt = path.resolve(subtitlePath) === path.resolve(trimmedSubtitlePath);
+  const selectedBilingualPath = usingTrimmedSrt && fs.existsSync(trimmedBilingualPath) ? trimmedBilingualPath : sourceBilingualPath;
+  if (!fs.existsSync(selectedBilingualPath)) return srtCues;
+  let cues;
+  try {
+    cues = normalizeBilingualCues(JSON.parse(fs.readFileSync(selectedBilingualPath, 'utf8')));
+  } catch {
+    throw pageSubtitleHttpError('已保存的雙語字幕資料無效，無法匯出分頁字幕', 422);
+  }
+  if (usingTrimmedSrt && selectedBilingualPath === sourceBilingualPath && !reviewCuesMatchSrt(cues, srtCues)) {
+    const plan = readEditPlan(job.jobRoot);
+    if (plan?.appliedAt) {
+      try { cues = mapBilingualCuesToTrim(cues, plan); } catch {}
+    }
+  }
+  if (!reviewCuesMatchSrt(cues, srtCues)) {
+    throw pageSubtitleHttpError('已保存的雙語字幕與 SRT cue 數量或時間碼不一致', 409);
+  }
+  return cues;
+}
+
+async function getPageSubtitlePreview(job, timeMode = 'video') {
+  const { saved } = await verifiedPageIndex(job);
+  const timeline = await pageSubtitleCurrentTimeline(job, saved);
+  const cues = readSavedBilingualReviewCues(job);
+  const layoutPath = path.join(job.jobRoot, 'review-output', 'bilingual-layout.txt');
+  const layout = fs.existsSync(layoutPath) && fs.readFileSync(layoutPath, 'utf8').trim() === 'translated-top' ? 'translated-top' : 'source-top';
+  const split = splitBilingualCuesByPage(cues, timeline.pages, { timeMode, layout });
+  return {
+    saved,
+    timeline,
+    pages: split.map((result) => ({
+      number: result.page.number,
+      title: result.page.title,
+      indent: result.page.indent,
+      sourceStart: result.page.sourceStart,
+      sourceEnd: result.page.sourceEnd,
+      start: result.page.start,
+      end: result.page.end,
+      cueCount: result.cueCount,
+      crossPageCueCount: result.crossPageCueCount,
+    })),
+    split,
+  };
+}
+
+async function previewEcmxPageIndex(req, job) {
+  const upload = await streamMultipart(req, path.join(getJobsDir(), '.temp-upload'), {
+    files: 1,
+    fields: 0,
+    fileSize: MAX_ECMX_CONFIG_BYTES,
+  });
+  try {
+    const file = upload.files.configFile;
+    if (!file || !/\.js$/iu.test(file.filename)) throw pageSubtitleHttpError('請選擇 ECMX config.js 檔案');
+    const originalPath = getOriginalVideoPath(job);
+    if (!originalPath) throw pageSubtitleHttpError('找不到任務的原始影片，請重新選取影片');
+    let source;
+    try {
+      source = new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(file.path));
+    } catch {
+      throw pageSubtitleHttpError('config.js 不是有效的 UTF-8 檔案');
+    }
+    const sourceDuration = await probeDurationSeconds(originalPath);
+    const index = parseEcmxPageIndex(source, {
+      sourceDuration,
+      sourceVideoName: displayFileName(job.config.files.video),
+    });
+    const sourceVideoSha256 = await hashFileSha256(originalPath);
+    const now = Date.now();
+    for (const [id, preview] of pageIndexPreviews) {
+      if (preview.expiresAt <= now) pageIndexPreviews.delete(id);
+    }
+    while (pageIndexPreviews.size >= 40) pageIndexPreviews.delete(pageIndexPreviews.keys().next().value);
+    const previewId = crypto.randomUUID();
+    pageIndexPreviews.set(previewId, {
+      jobId: job.config.jobId,
+      jobRoot: fs.realpathSync(job.jobRoot),
+      sourceVideoSha256,
+      index,
+      expiresAt: now + 15 * 60 * 1000,
+    });
+    return { previewId, ...index };
+  } finally {
+    upload.cleanup();
+  }
+}
+
+function commitEcmxPageIndex(job, payload) {
+  if (payload?.confirmed !== true || typeof payload.previewId !== 'string') {
+    throw pageSubtitleHttpError('請先確認 ECMX 頁名、來源影片與時間長度');
+  }
+  const preview = pageIndexPreviews.get(payload.previewId);
+  if (!preview || preview.expiresAt <= Date.now() || preview.jobId !== job.config.jobId || preview.jobRoot !== fs.realpathSync(job.jobRoot)) {
+    pageIndexPreviews.delete(payload.previewId);
+    throw pageSubtitleHttpError('分頁索引預覽已過期，請重新選取 config.js', 409);
+  }
+  return preview;
+}
+
 function readTrimStatus(job) {
   const statusPath = getEditPaths(job.jobRoot).trimStatus;
   if (!fs.existsSync(statusPath)) return { status: 'idle', stage: 'trim-planned', progress: 0, message: '尚未套用修剪' };
@@ -3255,12 +3434,30 @@ async function applyTrim(job, rawPlan, signal, previousJobState) {
   const baseSubtitle = getBaseSubtitlePath(job);
   let trimmedSubtitle = null;
   let subtitleResult = null;
+  const trimmedBilingualPath = path.join(job.jobRoot, 'review-output', 'trimmed-bilingual-cues.json');
+  fs.rmSync(trimmedBilingualPath, { force: true });
   if (baseSubtitle) {
     subtitleResult = trimSrtToRange(fs.readFileSync(baseSubtitle, 'utf8'), plan.in, plan.out);
     if (subtitleResult.cues.length) {
       trimmedSubtitle = path.join(job.jobRoot, 'review-output', 'trimmed.srt');
       fs.mkdirSync(path.dirname(trimmedSubtitle), { recursive: true });
       fs.writeFileSync(trimmedSubtitle, subtitleResult.subtitle, 'utf8');
+      const sourceBilingualPath = path.join(job.jobRoot, 'review-output', 'bilingual-cues.json');
+      if (fs.existsSync(sourceBilingualPath)) {
+        try {
+          const sourceCues = normalizeBilingualCues(JSON.parse(fs.readFileSync(sourceBilingualPath, 'utf8')));
+          const sourceSrtCues = parseSrtBilingual(fs.readFileSync(baseSubtitle, 'utf8'));
+          if (reviewCuesMatchSrt(sourceCues, sourceSrtCues)) {
+            const trimmedCues = mapBilingualCuesToTrim(sourceCues, appliedPlan);
+            const trimmedSrtCues = parseSrtBilingual(fs.readFileSync(trimmedSubtitle, 'utf8'));
+            if (reviewCuesMatchSrt(trimmedCues, trimmedSrtCues)) {
+              writeJson(trimmedBilingualPath, trimmedCues);
+            }
+          }
+        } catch (error) {
+          console.warn(`[review] 無法保存修剪後雙語 cue，將於載入時重新對應：${job.config.jobId} (${error.message})`);
+        }
+      }
       writeJson(path.join(job.jobRoot, 'review-output', 'trim-report.json'), {
         sourceSubtitle: relativeToApp(baseSubtitle),
         sourceCount: subtitleResult.sourceCount,
@@ -3337,10 +3534,94 @@ function runTrimProcess(job, input, output, plan, encoder, signal) {
   });
 }
 
+function reviewTimelineRecord(job) {
+  const plan = readEditPlan(job.jobRoot);
+  const isTrimmed = Boolean(plan?.appliedAt && fs.existsSync(getEditPaths(job.jobRoot).trimmed));
+  return {
+    mode: isTrimmed ? 'trimmed' : 'source',
+    trimPlanAppliedAt: isTrimmed ? plan.appliedAt : null,
+    savedAt: new Date().toISOString(),
+  };
+}
+
+function readOptionalJson(filePath) {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    return readJson(filePath);
+  } catch {
+    return null;
+  }
+}
+
+function reviewWasSavedDuringTrim(job, plan, reviewSubtitlePath) {
+  const reviewOutput = path.join(job.jobRoot, 'review-output');
+  const timeline = readOptionalJson(path.join(reviewOutput, 'review-timeline.json'));
+  if (timeline && ['source', 'trimmed'].includes(timeline.mode)) {
+    return timeline.mode === 'trimmed' && timeline.trimPlanAppliedAt === plan.appliedAt;
+  }
+  const manifest = readOptionalJson(path.join(reviewOutput, 'export-manifest.json'));
+  if (manifest && ['source', 'trimmed'].includes(manifest.reviewTimeline)) {
+    return manifest.reviewTimeline === 'trimmed' && manifest.trimPlanAppliedAt === plan.appliedAt;
+  }
+  const trimAppliedAt = Date.parse(plan.appliedAt);
+  const savedAt = Date.parse(manifest?.savedAt || timeline?.savedAt || '');
+  if (Number.isFinite(trimAppliedAt) && Number.isFinite(savedAt)) return savedAt > trimAppliedAt;
+  try {
+    return Number.isFinite(trimAppliedAt) && fs.statSync(reviewSubtitlePath).mtimeMs > trimAppliedAt;
+  } catch {
+    return false;
+  }
+}
+
+function restoreTrimmedReviewTimeline(job, plan) {
+  const reviewOutput = path.join(job.jobRoot, 'review-output');
+  const subtitlePath = path.join(reviewOutput, 'reviewed.srt');
+  if (!fs.existsSync(subtitlePath) || !reviewWasSavedDuringTrim(job, plan, subtitlePath)) return false;
+  const bilingualPath = path.join(reviewOutput, 'bilingual-cues.json');
+  const layoutPath = path.join(reviewOutput, 'bilingual-layout.txt');
+  let cues;
+  try {
+    cues = fs.existsSync(bilingualPath)
+      ? normalizeBilingualCues(readJson(bilingualPath))
+      : parseSrtBilingual(fs.readFileSync(subtitlePath, 'utf8'));
+  } catch (error) {
+    throw Object.assign(new Error(`修剪後雙語字幕無法還原時間軸：${error.message}`), { statusCode: 409 });
+  }
+  const restoredCues = mapBilingualCuesFromTrim(cues, plan);
+  const layout = fs.existsSync(layoutPath) && fs.readFileSync(layoutPath, 'utf8').trim() === 'translated-top' ? 'translated-top' : 'source-top';
+  const restoredSubtitle = serializeSrt(restoredCues, layout);
+  if (!reviewCuesMatchSrt(restoredCues, parseSrtBilingual(restoredSubtitle))) {
+    throw Object.assign(new Error('修剪後字幕時間軸驗證失敗，未還原原始影片'), { statusCode: 409 });
+  }
+  const restoredAt = new Date().toISOString();
+  fs.writeFileSync(subtitlePath, restoredSubtitle.replace(/\r?\n/g, '\r\n'), 'utf8');
+  writeJson(bilingualPath, restoredCues);
+  writeJson(path.join(reviewOutput, 'review-timeline.json'), {
+    mode: 'source',
+    trimPlanAppliedAt: null,
+    restoredFromTrimPlanAppliedAt: plan.appliedAt,
+    savedAt: restoredAt,
+  });
+  const manifestPath = path.join(reviewOutput, 'export-manifest.json');
+  const manifest = readOptionalJson(manifestPath);
+  if (manifest) {
+    writeJson(manifestPath, {
+      ...manifest,
+      savedAt: restoredAt,
+      reviewTimeline: 'source',
+      trimPlanAppliedAt: null,
+      restoredFromTrimPlanAppliedAt: plan.appliedAt,
+    });
+  }
+  return true;
+}
+
 function restoreOriginalMedia(job) {
   if (runningTrims.has(job.config.jobId)) throw Object.assign(new Error('影片修剪進行中，請先取消'), { statusCode: 409 });
   const paths = getEditPaths(job.jobRoot);
-  for (const filePath of [paths.trimmed, paths.partial, paths.plan, paths.trimStatus, path.join(job.jobRoot, 'review-output', 'trimmed.srt'), path.join(job.jobRoot, 'review-output', 'trim-report.json')]) {
+  const plan = readEditPlan(job.jobRoot);
+  if (plan?.appliedAt) restoreTrimmedReviewTimeline(job, plan);
+  for (const filePath of [paths.trimmed, paths.partial, paths.plan, paths.trimStatus, path.join(job.jobRoot, 'review-output', 'trimmed.srt'), path.join(job.jobRoot, 'review-output', 'trimmed-bilingual-cues.json'), path.join(job.jobRoot, 'review-output', 'trim-report.json')]) {
     fs.rmSync(filePath, { force: true });
   }
   invalidateMediaCaches(job);
@@ -3863,7 +4144,8 @@ function resolveJobFolder(job, target) {
 
 function openFolderInExplorer(folder) {
   return new Promise((resolve, reject) => {
-    const child = spawn('explorer.exe', [folder], { detached: true, stdio: 'ignore', shell: false });
+    const command = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+    const child = spawn(command, [folder], { detached: true, stdio: 'ignore', shell: false });
     child.on('error', reject);
     child.on('spawn', () => {
       child.unref();
@@ -4262,7 +4544,7 @@ async function handleApi(req, res) {
     return;
   }
 
-  const match = url.pathname.match(/^\/api\/jobs\/([^/]+)(?:\/([^/]+))?$/);
+  const match = url.pathname.match(/^\/api\/jobs\/([^/]+)(?:\/(.+))?$/);
   if (!match) {
     sendJson(res, 404, { error: 'Unknown API' });
     return;
@@ -4284,6 +4566,168 @@ async function handleApi(req, res) {
   const job = loadJob(jobId);
   if (!job) {
     sendJson(res, 404, { error: '找不到任務' });
+    return;
+  }
+
+  if (req.method === 'POST' && action === 'page-index/preview') {
+    try {
+      sendJson(res, 200, { ok: true, ...(await previewEcmxPageIndex(req, job)) });
+    } catch (error) {
+      sendJson(res, error.statusCode || 400, { ok: false, error: getSafeApiErrorMessage(error, 'ECMX 分頁索引預覽失敗，請確認 config.js 後重試。') });
+    }
+    return;
+  }
+  if (req.method === 'POST' && action === 'page-index') {
+    try {
+      const payload = await readJsonBody(req);
+      const preview = commitEcmxPageIndex(job, payload);
+      const originalPath = getOriginalVideoPath(job);
+      if (!originalPath) throw pageSubtitleHttpError('找不到任務的原始影片，請重新選取影片', 409);
+      const currentHash = await hashFileSha256(originalPath);
+      if (currentHash !== preview.sourceVideoSha256) {
+        pageIndexPreviews.delete(payload.previewId);
+        throw pageSubtitleHttpError('預覽後原始影片已變更，請重新匯入 config.js', 409);
+      }
+      const indexRecord = {
+        ...preview.index,
+        sourceVideoSha256: currentHash,
+        importedAt: new Date().toISOString(),
+      };
+      const indexPath = savePageIndex(job.jobRoot, indexRecord);
+      pageIndexPreviews.delete(payload.previewId);
+      sendJson(res, 200, {
+        ok: true,
+        loaded: true,
+        title: indexRecord.title,
+        sourceVideoName: indexRecord.sourceVideoName,
+        sourceDuration: indexRecord.sourceDuration,
+        pageCount: indexRecord.pages.length,
+        pages: indexRecord.pages,
+        savedFile: relativeToApp(indexPath),
+      });
+    } catch (error) {
+      sendJson(res, error.statusCode || 400, { ok: false, error: getSafeApiErrorMessage(error, 'ECMX 分頁索引匯入失敗，請重試。') });
+    }
+    return;
+  }
+  if (req.method === 'GET' && action === 'page-index') {
+    try {
+      const saved = loadPageIndex(job.jobRoot);
+      if (!saved) {
+        sendJson(res, 200, { ok: true, loaded: false });
+        return;
+      }
+      const { saved: verified } = await verifiedPageIndex(job);
+      const timeline = await pageSubtitleCurrentTimeline(job, verified);
+      sendJson(res, 200, {
+        ok: true,
+        loaded: true,
+        sourceMatches: true,
+        title: verified.title,
+        sourceVideoName: verified.sourceVideoName,
+        sourceDuration: verified.sourceDuration,
+        currentDuration: timeline.currentDuration,
+        durationMismatch: verified.durationMismatch,
+        pageCount: verified.pages.length,
+        pages: timeline.pages,
+      });
+    } catch (error) {
+      sendJson(res, error.statusCode || 422, { ok: false, loaded: true, sourceMatches: false, error: getSafeApiErrorMessage(error, '已保存的分頁索引無法使用，請重新匯入 config.js。') });
+    }
+    return;
+  }
+  if (req.method === 'POST' && action === 'page-subtitles/preview') {
+    try {
+      const payload = await readJsonBody(req);
+      const timeMode = payload.timeMode || 'video';
+      const preview = await getPageSubtitlePreview(job, timeMode);
+      sendJson(res, 200, {
+        ok: true,
+        title: preview.saved.title,
+        sourceVideoName: preview.saved.sourceVideoName,
+        timeMode,
+        pages: preview.pages,
+      });
+    } catch (error) {
+      sendJson(res, error.statusCode || 422, { ok: false, error: getSafeApiErrorMessage(error, '分頁字幕預覽失敗，請確認字幕、影片與頁索引後重試。') });
+    }
+    return;
+  }
+  if (req.method === 'POST' && action === 'page-subtitles/export') {
+    try {
+      const payload = await readJsonBody(req);
+      const timeMode = payload.timeMode || 'video';
+      const preview = await getPageSubtitlePreview(job, timeMode);
+      const exportId = createExportId();
+      const files = [];
+      const pages = preview.split.map((result) => {
+        const file = result.cueCount ? safePageSubtitleFilename(result.page.title, result.page.number) : null;
+        if (file) files.push({ name: file, content: result.srt });
+        return {
+          number: result.page.number,
+          title: result.page.title,
+          indent: result.page.indent,
+          originalStart: result.page.sourceStart,
+          originalEnd: result.page.sourceEnd,
+          start: result.page.start,
+          end: result.page.end,
+          file,
+          cueCount: result.cueCount,
+          crossPageCueCount: result.crossPageCueCount,
+        };
+      });
+      const manifest = {
+        schemaVersion: 1,
+        completedAt: new Date().toISOString(),
+        jobId,
+        ecmxTitle: preview.saved.title,
+        sourceVideoName: preview.saved.sourceVideoName,
+        sourceVideoSha256: preview.saved.sourceVideoSha256,
+        sourceDuration: preview.timeline.sourceDuration,
+        currentDuration: preview.timeline.currentDuration,
+        timeMode,
+        pages,
+      };
+      const result = writePageSubtitleExport(job.jobRoot, { exportId, files, manifest });
+      sendJson(res, 200, {
+        ok: true,
+        exportId: result.exportId,
+        pageCount: pages.length,
+        files: pages.filter((page) => page.file).map((page) => ({ pageNumber: page.number, name: page.file, cueCount: page.cueCount })),
+        pages,
+      });
+    } catch (error) {
+      sendJson(res, error.statusCode || 422, { ok: false, error: getSafeApiErrorMessage(error, '分頁字幕匯出失敗；先前完成的匯出不受影響。') });
+    }
+    return;
+  }
+  if (req.method === 'GET' && action === 'page-subtitles/exports') {
+    try {
+      sendJson(res, 200, { ok: true, exports: listCompletedPageSubtitleExports(job.jobRoot) });
+    } catch (error) {
+      sendJson(res, error.statusCode || 422, { ok: false, error: getSafeApiErrorMessage(error, '無法讀取已完成的分頁字幕匯出。') });
+    }
+    return;
+  }
+  if (req.method === 'GET' && action === 'page-subtitles/file') {
+    try {
+      const filePath = resolveCompletedPageSubtitleFile(job.jobRoot, url.searchParams.get('exportId'), url.searchParams.get('name'));
+      serveFile(req, res, filePath);
+    } catch (error) {
+      sendJson(res, error.statusCode || 404, { ok: false, error: getSafeApiErrorMessage(error, '找不到已完成的分頁字幕檔案。') });
+    }
+    return;
+  }
+  if (req.method === 'POST' && action === 'page-subtitles/open-folder') {
+    try {
+      const payload = await readJsonBody(req);
+      if (!isExportId(payload.exportId)) throw pageSubtitleHttpError('分頁字幕匯出識別碼無效');
+      const folder = resolveCompletedPageSubtitleExportDirectory(job.jobRoot, payload.exportId);
+      await openFolderInExplorer(folder);
+      sendJson(res, 200, { ok: true });
+    } catch (error) {
+      sendJson(res, error.statusCode || 400, { ok: false, error: getSafeApiErrorMessage(error, '無法開啟分頁字幕匯出資料夾。') });
+    }
     return;
   }
 
@@ -4459,21 +4903,24 @@ async function handleApi(req, res) {
       sendJson(res, 404, { error: '找不到任務影片' });
       return;
     }
-    const bilingualPath = path.join(job.jobRoot, 'review-output', 'bilingual-cues.json');
     let subtitle = fs.readFileSync(subtitlePath, 'utf8');
     let bilingualCues;
-    if (fs.existsSync(bilingualPath)) {
-      bilingualCues = JSON.parse(fs.readFileSync(bilingualPath, 'utf8'));
-    } else {
-      try {
-        bilingualCues = parseSrtBilingual(subtitle);
-      } catch (error) {
-        const repaired = sanitizeWhisperSrt(subtitle);
-        if (!repaired.cues.length) throw error;
-        subtitle = repaired.subtitle;
-        bilingualCues = parseSrtBilingual(subtitle);
-        console.warn(`[review] 已略過 ${repaired.droppedCount} 段無效 Whisper SRT cue：${job.config.jobId}`);
+    try {
+      bilingualCues = readReviewBilingualCues(job, subtitlePath, subtitle);
+    } catch (error) {
+      const repaired = sanitizeWhisperSrt(subtitle);
+      if (!repaired.cues.length) {
+        sendJson(res, error.statusCode || 422, { error: getSafeApiErrorMessage(error, '已保存的校閱字幕資料無效。') });
+        return;
       }
+      subtitle = repaired.subtitle;
+      try {
+        bilingualCues = readReviewBilingualCues(job, subtitlePath, subtitle);
+      } catch (retryError) {
+        sendJson(res, retryError.statusCode || 422, { error: getSafeApiErrorMessage(retryError, '已保存的校閱字幕資料無效。') });
+        return;
+      }
+      console.warn(`[review] 已略過 ${repaired.droppedCount} 段無效 Whisper SRT cue：${job.config.jobId}`);
     }
     const qualityPath = path.join(job.jobRoot, 'working', 'quality-metadata.json');
     if (fs.existsSync(qualityPath)) {
@@ -4668,6 +5115,8 @@ async function handleApi(req, res) {
         fs.writeFileSync(layoutPath, payload.bilingualLayout === 'translated-top' ? 'translated-top\n' : 'source-top\n', 'utf8');
         files.bilingualCues = relativeToApp(bilingualPath);
       }
+      const reviewTimeline = reviewTimelineRecord(job);
+      writeJson(path.join(reviewOutputDir, 'review-timeline.json'), reviewTimeline);
       updateJob(job, { files: { ...(job.status.files || {}), reviewedSrt: subtitlePath, ...(files.bilingualCues ? { bilingualCues: bilingualPath } : {}) } }, '已儲存校閱後字幕');
       sendJson(res, 200, { ok: true, files });
     } catch (error) {
@@ -4688,6 +5137,7 @@ async function handleApi(req, res) {
       const settingsPath = path.join(reviewOutputDir, 'burn-settings.json');
       const stylePath = path.join(reviewOutputDir, 'burn-settings.ffmpeg-style.txt');
       const manifestPath = path.join(reviewOutputDir, 'export-manifest.json');
+      const reviewTimeline = reviewTimelineRecord(job);
       const settings = normalizeBurnSettings(payload.settings);
       const bilingualCues = Array.isArray(payload.bilingualCues) ? normalizeBilingualCues(payload.bilingualCues) : null;
       if (bilingualCues) {
@@ -4700,7 +5150,9 @@ async function handleApi(req, res) {
       }
       const manifest = {
         ...(payload.manifest || {}),
-        savedAt: new Date().toISOString(),
+        savedAt: reviewTimeline.savedAt,
+        reviewTimeline: reviewTimeline.mode,
+        trimPlanAppliedAt: reviewTimeline.trimPlanAppliedAt,
         files: {
           subtitle: relativeToApp(subtitlePath),
           settings: relativeToApp(settingsPath),
@@ -4717,6 +5169,7 @@ async function handleApi(req, res) {
       writeJson(settingsPath, settings);
       fs.writeFileSync(stylePath, `${buildFfmpegStyle(settings)}\n`, 'utf8');
       writeJson(manifestPath, manifest);
+      writeJson(path.join(reviewOutputDir, 'review-timeline.json'), reviewTimeline);
       updateJob(job, {
         files: { ...(job.status.files || {}), reviewedSrt: subtitlePath, ...(bilingualCues ? { bilingualCues: bilingualPath } : {}), burnSettings: settingsPath, ffmpegStyle: stylePath, manifest: manifestPath },
       }, '已儲存完整校稿包');
@@ -4752,6 +5205,12 @@ async function handleApi(req, res) {
   }
 
   sendJson(res, 404, { error: 'Unknown API' });
+}
+
+try {
+  cleanupStalePageSubtitleStaging(getJobsDir());
+} catch {
+  // A failed stale-stage cleanup must not expose partial exports or block the local server.
 }
 
 const server = createServer(async (req, res) => {

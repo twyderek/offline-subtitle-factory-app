@@ -1,5 +1,14 @@
 # 目前專案狀態
 
+## v0.60.0 FR-028 發布候選（2026-12-17）
+
+- `package.json`／`package-lock.json` 目標版號已更新為 0.60.0；功能在校閱頁新增 ECMX `config.js` 分頁索引確認與逐頁雙語 SRT 匯出。
+- 本候選來源須以 `codex/fr028-v060` 分支最終 commit SHA 綁定。GitHub 公開 Latest 仍是 v0.52.0，v0.60.0 尚未建立 tag 或公開 Release。
+- 本機完整 `npm run check`、multipart 上限與三種隔離 trim/save/restore 測試、校閱頁瀏覽器畫面檢視均已通過；round3 有條件通過程式修正複審，F-001／F-002／F-004／F-005 已關閉且未發現新的高／中嚴重度程式問題。F-003 要求先將 Release workflow 合併至 `main`；最終 source SHA 的 macOS／Windows runner、封裝及 draft asset read-back 仍待完成，通過前不公開 Release。
+- `npm audit --omit=dev` 為 0 vulnerabilities；完整 audit 仍回報 12 個 moderate、1 個 high，均位於 development／build dependency graph。未強制降版 Electron builder。
+- 最初提供的 `/Users/nycu/Downloads/test.ecmx.mp4/` 樣本目前不存在於 Downloads，且它是目錄形式路徑；目前以固定 fixture 與 4 秒測試影片驗證 parser／API／修剪映射。真實 ECMX 原始資料及指定第三方軟體的匯入相容性未驗證。
+- 原有 v0.52.0 macOS-only 公開 Release 狀態保持歷史紀錄；本候選不涵蓋 FR-021、Google OAuth、Gatekeeper 或 Windows 實機驗收。
+
 ## 2026-10-30 FR-021 signed-canary prerequisite revalidation review findings remediation
 
 - next2 round1 的 formal gate ready-path／derived-projection validator finding 已修正：`scripts/audit-macos-signed-canary-gate.mjs` 現以同一 evaluator 核對 source config、required toolchain、identity、credential-derived notarization 與 ready／blocked reasons；focused test 固定 authoritative blocked evidence、synthetic ready path、每一類 derived mismatch 與負向 mutation。
@@ -305,7 +314,7 @@
 
 > 最後查證日期：2026-10-21
 
-> 現行版本：0.52.0（已發布；macOS arm64-only）
+> 現行版本：0.60.0（發布候選；尚未公開；GitHub Latest 仍為 v0.52.0）
 > 現行公開版本：0.52.0（GitHub Latest）
 > 發布狀態：GitHub Release [`v0.52.0`](https://github.com/twyderek/offline-subtitle-factory-app/releases/tag/v0.52.0) 已公開，annotated tag 指向 source `b6b1efd6b72574f9210af74729d2cb2fd869e42d`。round16 六面向獨立審查 PASS；七項 macOS arm64 assets 的名稱、大小、GitHub SHA-256 digest 與下載 URL 已核對，Release notes 與本地 `RELEASE-NOTES-0.52.0.md` 一致。最新 Windows exact-source workflow run `41013639786`（HEAD `539d880`）已成功產生 unsigned preview artifact `offline-subtitle-factory-0.52.0-windows-x64`（artifact `12958791997`，504,815,503 bytes，API digest `sha256:01f57853d4f585907e5589d15727c2068d0ecc82d9b1a76dd54e048fc40e4a3d`），但未上傳至公開 Release。round14 的 Windows user-profile 路徑 blocker 已匿名化，round15 的狀態文件同步 blocker 已解除，詳見 `06-TEST-AND-PROCESS-AUDIT.md` 最新條目與 round15／round16 獨立報告。真實播放／完整轉錄、Google／Keychain／上傳、Windows Authenticode／實機與 macOS Developer ID／公證／Gatekeeper 仍未驗收；`GHSA-hp3w-g68c-fv3c` build-time advisory 依 Release notes 揭露。
 > 發布 tag／commit：`v0.52.0` → `b6b1efd6b72574f9210af74729d2cb2fd869e42d`

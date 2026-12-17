@@ -46,6 +46,9 @@
         <div class="review-top-actions">
           <label class="review-file-button" for="reviewSrtFile">載入 SRT</label>
           <input id="reviewSrtFile" type="file" accept=".srt,text/plain">
+          <button id="loadEcmxPageIndex" class="review-button" type="button">匯入分頁索引</button>
+          <input id="ecmxPageIndexFile" type="file" accept=".js,application/javascript,text/javascript">
+          <span id="pageIndexStatus" class="page-index-status" role="status">尚未匯入</span>
           <label class="review-file-button" for="reviewRuleFile">載入規則</label>
           <input id="reviewRuleFile" type="file" accept=".txt,.md,text/plain">
           <button id="applyRules" class="review-button">套用規則</button>
@@ -93,6 +96,7 @@
             <button id="downloadVtt" class="review-button" type="button">下載 VTT</button>
             <button id="downloadAss" class="review-button" type="button">下載 ASS</button>
             <button id="saveSrt" class="review-button" type="button">另存 SRT</button>
+            <button id="exportPageSubtitles" class="review-button primary" type="button" disabled>匯出分頁字幕</button>
             <label class="review-layout-control"><input id="showBilingual" type="checkbox" checked> 顯示雙語</label><label class="review-layout-control">雙語排列<select id="bilingualLayout"><option value="source-top">原文在上／譯文在下</option><option value="translated-top">譯文在上／原文在下</option></select></label>
             <span>空白鍵播放・⌥←/→ 快退快進・⌘↑/↓ 切換字幕</span>
           </div>
@@ -186,6 +190,23 @@
       </div>
     </main>
   </div>
+
+  <section id="pageSubtitleModal" class="review-ai-modal page-subtitle-modal" aria-hidden="true">
+    <div class="page-subtitle-dialog" role="dialog" aria-modal="true" aria-labelledby="pageSubtitleTitle">
+      <header>
+        <div><strong id="pageSubtitleTitle">分頁字幕</strong><p id="pageSubtitleDescription"></p></div>
+        <button id="closePageSubtitleModal" class="review-button" type="button" aria-label="關閉分頁字幕視窗">×</button>
+      </header>
+      <div id="pageSubtitleModalBody" class="page-subtitle-modal-body"></div>
+      <footer class="page-subtitle-modal-actions">
+        <span id="pageSubtitleModalStatus" role="status"></span>
+        <button id="cancelPageSubtitle" class="review-button" type="button">取消</button>
+        <button id="confirmPageIndexImport" class="review-button primary" type="button" hidden>確認匯入索引</button>
+        <button id="confirmPageSubtitleExport" class="review-button primary" type="button" hidden>匯出各頁 SRT</button>
+        <button id="openPageSubtitleFolder" class="review-button" type="button" hidden>開啟匯出資料夾</button>
+      </footer>
+    </div>
+  </section>
 
   <section id="aiSettingsModal" class="review-ai-modal" aria-hidden="true">
     <div class="review-ai-dialog" role="dialog" aria-modal="true" aria-labelledby="aiSettingsTitle">

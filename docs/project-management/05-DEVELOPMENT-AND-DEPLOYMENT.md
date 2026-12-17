@@ -172,6 +172,10 @@ npm run electron:build:mac
 
 ## GitHub 發布清單
 
+v0.60.0 的 `.github/workflows/release.yml` 以 stable tag 為輸入，先綁定 tag、package 版本與來源 commit，再在 macOS arm64／Windows x64 runner 建置並驗證平台套件及 updater metadata。GitHub `workflow_dispatch` 只能在 workflow 檔已合併至預設分支後啟用，因此先以 PR 合併此流程，再建立正式 tag 並以同一 tag ref 派送。只有雙平台 artifacts、checksum 與 provenance 齊備時才建立 draft Release；發布負責人需下載草稿資產，再核對名稱、大小、digest、checksum、下載 URL 與 Release notes，完成後才將 Release 公開。此 workflow 不會自動把 draft 轉為公開版本。
+
+該流程只允許 macOS ad-hoc／未公證與 Windows 未 Authenticode 簽章套件，並在 verifier 與 Release notes 明確標示；其他未通過的測試、審查、來源 SHA、資產或 checksum 門檻不得以簽章常設授權替代。
+
 1. 執行 `npm run project:preflight -- --type=release`；確認工作樹、版本號、分支、commit 與 Release tag 關係已記錄。
 2. CI build 與必要測試成功；來源 SHA 與 artifact 可追溯。
 3. 下載 artifact，核對 runner checksum；展開或列出封裝內容。
