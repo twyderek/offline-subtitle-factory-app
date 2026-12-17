@@ -4,9 +4,9 @@
 
 - `package.json`／`package-lock.json` 目標版號已更新為 0.60.0；功能在校閱頁新增 ECMX `config.js` 分頁索引確認與逐頁雙語 SRT 匯出。
 - 本候選來源須以 `codex/fr028-v060-clean` 分支最終 commit SHA 綁定。GitHub 公開 Latest 仍是 v0.52.0，v0.60.0 尚未建立 tag 或公開 Release。
-- 本機完整 `npm run check`、multipart 上限與三種隔離 trim/save/restore 測試、校閱頁瀏覽器畫面檢視均已通過；round3 有條件通過程式修正複審，F-001／F-002／F-004／F-005 已關閉且未發現新的高／中嚴重度程式問題。F-003 要求先將 Release workflow 合併至 `main`；最終 source SHA 的 macOS／Windows runner、封裝及 draft asset read-back 仍待完成，通過前不公開 Release。
+- 乾淨 mainline 候選的完整 `npm run check`、multipart 上限與三種隔離 trim/save/restore 測試均已通過。round4 獨立複審發現 F-006：分頁字幕 storage 的父層 symlink 會讓 API 讀取 job 外檔案並讓啟動 cleanup 刪除外部 partial；主要代理已加入逐層路徑檢查及 `review-output`／`page-subtitles`／`exports`／`.staging` symlink 回歸測試，修正後完整檢查通過，round5 複審待完成。F-003 仍要求先將 Release workflow 合併至 `main`；平台 runner、封裝與 draft asset read-back 亦待完成。
 - `npm audit --omit=dev` 為 0 vulnerabilities；完整 audit 仍回報 12 個 moderate、1 個 high，均位於 development／build dependency graph。未強制降版 Electron builder。
-- 最初提供的 `/Users/nycu/Downloads/test.ecmx.mp4/` 樣本目前不存在於 Downloads，且它是目錄形式路徑；目前以固定 fixture 與 4 秒測試影片驗證 parser／API／修剪映射。真實 ECMX 原始資料及指定第三方軟體的匯入相容性未驗證。
+- 最初提供的 `Downloads/test.ecmx.mp4/` 樣本路徑目前不存在，且它是目錄形式路徑；目前以固定 fixture 與 4 秒測試影片驗證 parser／API／修剪映射。真實 ECMX 原始資料及指定第三方軟體的匯入相容性未驗證。
 - 原有 v0.52.0 macOS-only 公開 Release 狀態保持歷史紀錄；本候選不涵蓋 FR-021、Google OAuth、Gatekeeper 或 Windows 實機驗收。
 
 ## 2026-10-20 0.52.0 發布狀態

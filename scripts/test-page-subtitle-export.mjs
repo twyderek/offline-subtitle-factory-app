@@ -9,6 +9,7 @@ import {
   createExportId,
   listCompletedPageSubtitleExports,
   loadPageIndex,
+  resolveCompletedPageSubtitleExportDirectory,
   resolveCompletedPageSubtitleFile,
   savePageIndex,
   writePageSubtitleExport,
@@ -124,6 +125,65 @@ try {
   const cleanup = cleanupStalePageSubtitleStaging(path.join(tempRoot, 'jobs'), { isProcessAlive: () => false });
   assert.equal(cleanup.removed, 1);
   assert.equal(fs.existsSync(staging), false);
+
+  const symlinkJobsRoot = path.join(tempRoot, 'symlink-jobs');
+  const symlinkOutsideRoot = path.join(tempRoot, 'symlink-outside');
+  fs.mkdirSync(symlinkJobsRoot);
+  const symlinkCases = [
+    { name: 'review-output', link: 'review-output', prefix: '' },
+    { name: 'page-subtitles', link: path.join('review-output', 'page-subtitles'), prefix: 'review-output' },
+    { name: 'exports', link: path.join('review-output', 'page-subtitles', 'exports'), prefix: path.join('review-output', 'page-subtitles') },
+    { name: 'staging', link: path.join('review-output', 'page-subtitles', '.staging'), prefix: path.join('review-output', 'page-subtitles') },
+  ];
+  try {
+    for (const item of symlinkCases) {
+      const linkedJobRoot = path.join(symlinkJobsRoot, item.name);
+      const outsideRoot = path.join(symlinkOutsideRoot, item.name);
+      const outsideReviewOutput = path.join(outsideRoot, 'review-output');
+      const outsidePageRoot = path.join(outsideReviewOutput, 'page-subtitles');
+      const outsideExports = path.join(outsidePageRoot, 'exports');
+      const outsideStaging = path.join(outsidePageRoot, '.staging');
+      const outsideExportId = createExportId();
+      const outsidePartialId = createExportId();
+      const outsideExport = path.join(outsideExports, outsideExportId);
+      const outsidePartial = path.join(outsideStaging, `${outsidePartialId}.partial`);
+      fs.mkdirSync(linkedJobRoot, { recursive: true });
+      fs.mkdirSync(outsideExport, { recursive: true });
+      fs.mkdirSync(outsidePartial, { recursive: true });
+      fs.writeFileSync(path.join(outsideExport, 'manifest.json'), JSON.stringify({
+        status: 'completed', exportId: outsideExportId, completedAt: new Date().toISOString(),
+        pages: [{ file: '01-outside.srt', cueCount: 1 }],
+      }));
+      fs.writeFileSync(path.join(outsideExport, '01-outside.srt'), 'OUTSIDE');
+      fs.writeFileSync(path.join(outsidePartial, '.owner.json'), JSON.stringify({ pid: 99999999 }));
+      const linkPath = path.join(linkedJobRoot, item.link);
+      fs.mkdirSync(path.dirname(linkPath), { recursive: true });
+      if (item.prefix) fs.mkdirSync(path.join(linkedJobRoot, item.prefix), { recursive: true });
+      const outsideTarget = path.join(outsideRoot, item.link);
+      fs.mkdirSync(outsideTarget, { recursive: true });
+      fs.symlinkSync(outsideTarget, linkPath, process.platform === 'win32' ? 'junction' : 'dir');
+
+      assert.throws(() => writePageSubtitleExport(linkedJobRoot, {
+        exportId: createExportId(), files: [], manifest: { pages: [] },
+      }), /不安全|任務資料夾/u, `${item.name} 父層 symlink 不得接受匯出寫入`);
+
+      if (item.name !== 'staging') {
+        assert.throws(() => listCompletedPageSubtitleExports(linkedJobRoot), /不安全|任務資料夾/u, `${item.name} 父層 symlink 不得列出外部匯出`);
+        assert.throws(() => resolveCompletedPageSubtitleFile(linkedJobRoot, outsideExportId, '01-outside.srt'), /不安全|任務資料夾|找不到/u);
+        assert.throws(() => resolveCompletedPageSubtitleExportDirectory(linkedJobRoot, outsideExportId), /不安全|任務資料夾|找不到/u);
+      }
+      if (item.name === 'review-output') {
+        assert.throws(() => loadPageIndex(linkedJobRoot), /不安全|任務資料夾/u, 'review-output symlink 不得讀取外部頁面索引');
+      }
+      if (['review-output', 'page-subtitles', 'staging'].includes(item.name)) {
+        cleanupStalePageSubtitleStaging(symlinkJobsRoot, { isProcessAlive: () => false });
+        assert.equal(fs.existsSync(outsidePartial), true, `${item.name} 父層 symlink 不得刪除外部 partial`);
+      }
+    }
+  } catch (error) {
+    if (process.platform !== 'win32' || !['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) throw error;
+    console.log('FR-028 Windows symlink regressions skipped: directory junction creation is unavailable');
+  }
 } finally {
   fs.rmSync(tempRoot, { recursive: true, force: true });
 }
