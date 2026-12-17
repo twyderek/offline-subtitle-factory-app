@@ -1,8 +1,11 @@
 # 軟體開發與部署
 
-## v0.60.1 ECMX 索引修正候選
+## v0.60.1 ECMX 索引修正（2026-12-17 已發布）
 
-已發布版本為 v0.60.0。v0.60.1 支援字串毫秒與縮排。透過已驗證身分的分頁 Release 清單檢查同名草稿，再用 Release ID 核對資產。Windows 未簽章，macOS 僅 ad-hoc 未公證，雙平台乾淨安裝、原片與第三方匯入尚未驗收。
+PR #25 合併後標籤 v0.60.1 指向 e9a7d8896ed3ce5e16214d932005cc0ac0a21f02。GitHub Actions 50003575401 來源、雙平台完整回歸與封裝、草稿建立及 11 檔驗證全部通過。
+
+
+[v0.60.1](https://github.com/twyderek/offline-subtitle-factory-app/releases/tag/v0.60.1) 已公開。v0.60.1 支援字串毫秒與縮排。透過已驗證身分的分頁 Release 清單檢查同名草稿，再用 Release ID 核對資產。Windows 未簽章，macOS 僅 ad-hoc 未公證，雙平台乾淨安裝、原片與第三方匯入尚未驗收。
 
 ## 雙機協作
 
