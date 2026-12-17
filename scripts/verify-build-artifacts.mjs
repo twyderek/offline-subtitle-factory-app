@@ -34,7 +34,7 @@ function run(command, args, { cwd, maxBuffer = 1024 * 1024 } = {}) {
   return `${result.stdout || ''}\n${result.stderr || ''}`;
 }
 
-function verifyPeX64(filePath) {
+function verifyPe(filePath, launcher = false) {
   const fd = fs.openSync(filePath, 'r');
   try {
     const dosHeader = Buffer.alloc(64);
@@ -45,8 +45,8 @@ function verifyPeX64(filePath) {
     const peHeader = Buffer.alloc(6);
     if (fs.readSync(fd, peHeader, 0, peHeader.length, peOffset) !== peHeader.length
       || peHeader.toString('ascii', 0, 4) !== 'PE\0\0'
-      || peHeader.readUInt16LE(4) !== 0x8664) {
-      throw new Error(`${path.basename(filePath)} is not a Windows x64 PE executable.`);
+      || !(launcher ? [0x14c, 0x8664] : [0x8664]).includes(peHeader.readUInt16LE(4))) {
+      throw new Error(`${path.basename(filePath)} has an unexpected PE machine type.`);
     }
   } finally {
     fs.closeSync(fd);
@@ -135,10 +135,31 @@ function verifyMacPackages(collection) {
 function verifyWindowsPackages(collection) {
   if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('Windows x64 runner is required to verify Windows release packages.');
   const packagePaths = collection.required.map((name) => path.join(collection.root, name));
-  for (const filePath of packagePaths) verifyPeX64(filePath);
+
   const powershell = path.join(appDir, 'scripts', 'assert-windows-unsigned-package.ps1');
-  run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', powershell, '-Path', ...packagePaths], { maxBuffer: 4 * 1024 * 1024 });
-  return { packages: packagePaths.map((filePath) => path.basename(filePath)), architecture: 'x64', signature: 'unsigned (Authenticode NotSigned)' };
+  const appName = `${packageJson.build.productName}.exe`;
+  const unpacked = path.join(collection.root, 'win-unpacked', appName);
+  verifyPe(unpacked);
+  const hash = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  const executableSha256 = hash(unpacked);
+  for (const file of packagePaths) {
+    // NSIS may use an x86 bootstrapper even for an x64-only application.
+    verifyPe(file, true);
+    run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', powershell, '-Path', file]);
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'osf-nsis-'));
+    try {
+      run('7z.exe', ['e', '-y', '-r', file, 'app-64.7z', '-o' + temp]);
+      const archive = path.join(temp, 'app-64.7z');
+      run('7z.exe', ['t', archive]);
+      run('7z.exe', ['e', '-y', archive, appName, '-o' + temp]);
+      const embedded = path.join(temp, appName);
+      verifyPe(embedded);
+      if (hash(embedded) !== executableSha256) throw new Error('Embedded application mismatch: ' + path.basename(file));
+    } finally {
+      fs.rmSync(temp, { recursive: true, force: true });
+    }
+  }
+  return { executableSha256, packages: packagePaths.map((filePath) => path.basename(filePath)), architecture: 'x64', signature: 'unsigned (Authenticode NotSigned)' };
 }
 
 try {
