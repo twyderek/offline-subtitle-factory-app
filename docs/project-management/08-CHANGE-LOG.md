@@ -1,6 +1,30 @@
-## 2026-12-18 — BUG-053 v0.60.2 雙平台安裝包發布
+## 2026-12-18 — BUG-053 v0.60.2 公開發布與發布後核對
 
-- 狀態：進行中
+- 狀態：完成
+- 執行者：Codex
+- 需求來源：使用者明確要求發布新版安裝包。
+- 變更等級：發布
+- 關聯需求／缺陷：FR-028、BUG-053。
+- 計畫：公開已完成 round2 資產審查的 v0.60.2 draft，重新讀取 Release metadata，下載公開 11 項資產驗 digest，核對各 URL 回應；更新發布狀態與工作紀錄。
+- 風險與回復方式：只公開已核實的 11 項雙平台資產。公開後如下載核對不符，立即保留證據並更正 Release 說明或資產。簽章／實機與依賴風險沿用前一候選紀錄和公開說明。
+- 實際修改：2026-12-18 09:39 Asia/Taipei 將 GitHub Release v0.60.2 由 draft 公開並設為 Latest。
+- 開發驗證結果：run `50197753547` 雙平台成功；兩 platform artifacts digest、9/9 staging payload 與 11/11 draft assets 全部一致。公開後重新下載所有 11 項資產，大小與 GitHub SHA-256 digest 相符、與草稿 bytes 一致；11 個 URL HTTP 200。`SHA256SUMS.txt` 重驗通過；evidence：`docs/project-management/evidence/2026-12-18-github-release-v0.60.2.json`。
+- 獨立審查是否執行：是
+- 獨立審查結論：
+  - 審查檔案：`docs/project-management/reviews/2026-12-18-bug-053-v0602-round2.md`
+  - 判定（逐字引用綜合判定）：**本輪 BUG-053 v0.60.2 round2 獨立發布資產審查通過：固定來源 SHA 的雙平台 CI artifacts、11 項 GitHub 草稿資產、9 個平台 staging payload、checksum、updater metadata、Release notes 與 macOS 封裝驗證均一致；此結論僅適用於尚未公開的草稿候選，不代表已完成公開後下載、乾淨實機或目標 ECMX 匯入驗收。**
+  - 審查檔案：`docs/project-management/reviews/2026-12-18-bug-053-v0602-round3.md`
+  - 判定（逐字引用綜合判定）：**本輪 BUG-053 v0.60.2 round3 發布後 closeout 獨立審查通過：GitHub Latest 與公開 Release 狀態、固定來源 SHA、11 項公開下載資產的 API digest／大小、與審查草稿的 bytes、全部直接 URL HTTP 200、SHA256SUMS 及 Release notes 均核對一致，文件結案檢查通過；Windows 未簽署、macOS 未公證及乾淨實機／目標 ECMX 匯入未驗收風險仍已揭露。**
+- 遺留風險與後續事項：Windows 未簽署，macOS 僅 ad-hoc 未公證；雙平台乾淨實機及目標 ECMX 軟體匯入尚未驗收。npm audit 有 12 moderate、1 high 開發／建置依賴，production audit 為零；本版沿用依賴鎖檔。
+- 發布授權：
+  - 是否需要：是
+  - 核准人／角色：專案需求提出者／產品負責人（本輪使用者）
+  - 核准時間：2026-12-18 09:39 Asia/Taipei
+  - 核准範圍（版本／平台／資產／風險）：使用者明確指示並同意依核對結果發布 v0.60.2 的 Windows x64 與 macOS arm64 資產。未簽章及未公證依 AUTH-2026-07-23-01 授權；乾淨實機與目標軟體匯入風險已於 Release notes 揭露。
+
+## 2026-12-18 — BUG-053 v0.60.2 雙平台候選建置與公開前驗證
+
+- 狀態：完成
 - 執行者：Codex
 - 需求來源：使用者於本輪明確要求發布新版安裝包。
 - 變更等級：發布
@@ -8,17 +32,19 @@
 - 計畫：將逐頁歸零修正納入 v0.60.2，同步需求、功能設計、測試稽核、發行說明與版本文件，完成獨立審查及 PR 檢查後合併。建立標籤，執行 GitHub 雙平台完整回歸與封裝，交叉核對草稿資產與下載結果，再公開 Release。
 - 風險與回復方式：Windows 未簽署，macOS 僅 ad-hoc 未公證。雙平台乾淨實機及目標 ECMX 軟體匯入尚未驗收。npm audit 有 12 moderate、1 high，皆在開發／建置依賴，生產依賴為零，沿用上一版鎖檔。若發行核對失敗，保留草稿，不公開；可繼續使用 v0.60.1。
 - 實際修改：版本升至 0.60.2，新增發行說明並更新 README、需求、目前狀態、版本歷程與測試稽核；程式預設逐頁歸零的修正沿用 BUG-053 分支內容。
-- 開發驗證結果：macOS arm64／Node.js 22.22.3，指定既有安裝版內附工具後 `npm run check` 通過，包含文件、語法、FR-028 與發布流程回歸；兩項需封裝 macOS 候選與 Seatbelt 的 Ollama UI 測試依前置條件 skip。`npm audit` 為 12 moderate、1 high，均在開發／建置依賴；`npm audit --omit=dev` 為零。尚未執行 exact-source tag CI。
+- 開發驗證結果：macOS arm64／Node.js 22.22.3，指定既有安裝版內附工具後 `npm run check` 通過，包含文件、語法、FR-028 與發布流程回歸；兩項需封裝 macOS 候選與 Seatbelt 的 Ollama UI 測試依前置條件 skip。`npm audit` 為 12 moderate、1 high，均在開發／建置依賴；`npm audit --omit=dev` 為零。exact-source tag CI run `50197753547` 通過，雙平台 payload 與草稿 assets 逐檔 byte-for-byte 相同。草稿 11 項 assets 大小／SHA、macOS DMG／ZIP／簽章驗證均通過；草稿證據見 `docs/project-management/evidence/2026-12-18-github-release-v0.60.2-draft.json`。候選建置、公開發布與發布後資產核對均已完成；v0.60.2 已為 GitHub Latest，公開 11 項資產全量下載及 URL 驗證通過。
 - 獨立審查是否執行：是
 - 獨立審查結論：
   - 審查檔案：`docs/project-management/reviews/2026-12-18-bug-053-v0602-round1.md`
   - 判定（逐字引用綜合判定）：**本輪 BUG-053 v0.60.2 程式與文件候選審查有條件通過：分頁從零預設、全片時間碼選項、版本一致性、發布授權與風險揭露均可追溯，且本機完整回歸通過；公開前仍須完成同一來源 SHA 的雙平台建置與資產核對，並更新工作紀錄及通過文件結案檢查。**
+  - 審查檔案：`docs/project-management/reviews/2026-12-18-bug-053-v0602-round2.md`
+  - 判定（逐字引用綜合判定）：**本輪 BUG-053 v0.60.2 round2 獨立發布資產審查通過：固定來源 SHA 的雙平台 CI artifacts、11 項 GitHub 草稿資產、9 個平台 staging payload、checksum、updater metadata、Release notes 與 macOS 封裝驗證均一致；此結論僅適用於尚未公開的草稿候選，不代表已完成公開後下載、乾淨實機或目標 ECMX 匯入驗收。**
 - 遺留風險與後續事項：Windows 未簽署，macOS 僅 ad-hoc 未公證。雙平台乾淨實機及目標 ECMX 軟體匯入未驗收。 `npm audit` 有 12 moderate、1 high，皆在開發／建置依賴，`npm audit --omit=dev` 為零；沿用上一版鎖檔。
 - 發布授權：
   - 是否需要：是
   - 核准人／角色：專案需求提出者／產品負責人（使用者）
   - 核准時間：2026-12-18 08:48 Asia/Taipei
-  - 核准範圍（版本／平台／資產／風險）：使用者明確要求「發布新版安裝包」，授權完成檢查後發布 v0.60.2 的 macOS arm64 與 Windows x64 安裝包。未簽署與未公證依 AUTH-2026-07-23-01 授權。雙平台乾淨實機、目標軟體匯入及已先行接受的相同開發依賴稽核數量均將於說明揭露。
+  - 核准範圍（版本／平台／資產／風險）：使用者以「發布新版安裝包」明確指示並同意完成檢查後發布 v0.60.2 的 macOS arm64 與 Windows x64 安裝包。未簽署與未公證依 AUTH-2026-07-23-01 授權。雙平台乾淨實機、目標軟體匯入及已先行接受的相同開發依賴稽核數量均將於說明揭露。
 
 # 改版與工作紀錄
 

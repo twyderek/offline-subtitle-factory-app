@@ -1,0 +1,183 @@
+{
+  "date": "2026-12-18",
+  "status": "published-post-publish-verified",
+  "tag": "v0.60.2",
+  "version": "0.60.2",
+  "sourceSha": "7ac21b34a048a19055177f9e5944c34830c80b36",
+  "pullRequest": 27,
+  "workflowRunId": 50197753547,
+  "workflowUrl": "https://github.com/twyderek/offline-subtitle-factory-app/actions/runs/50197753547",
+  "workflowConclusion": "success",
+  "publishedAt": "2026-12-18T01:39:40Z",
+  "releaseUrl": "https://github.com/twyderek/offline-subtitle-factory-app/releases/tag/v0.60.2",
+  "isGitHubLatest": true,
+  "releaseAssetCount": 11,
+  "allPublicDownloadsDownloadedAndVerified": true,
+  "allPublicUrlsHttp200": true,
+  "allDownloadedSha256MatchGitHubDigest": true,
+  "allPublicAssetsByteIdenticalToReviewedDraft": true,
+  "sha256SumsVerified": true,
+  "artifactProvenance": {
+    "schema": "offline-subtitle-factory.release-provenance.v1",
+    "tag": "v0.60.2",
+    "version": "0.60.2",
+    "sourceSha": "7ac21b34a048a19055177f9e5944c34830c80b36",
+    "platforms": [
+      {
+        "platform": "darwin-arm64",
+        "artifacts": [
+          {
+            "name": "latest-mac.yml",
+            "size": 570,
+            "sha256": "6adbf33a553a5377bce6102183d5c2b0f5b454285b72250402eda0f0441c1a16"
+          },
+          {
+            "name": "offline-subtitle-factory-0.60.2-macos-arm64.dmg",
+            "size": 248394598,
+            "sha256": "2f84a28239e4cd0631108131971848f0ddf576a99ae63bfae3248e016bace728"
+          },
+          {
+            "name": "offline-subtitle-factory-0.60.2-macos-arm64.dmg.blockmap",
+            "size": 259302,
+            "sha256": "406cf4ee29235a266d2573b2c0a42a10ab764aed5eeb2e39d101e564035cd8c4"
+          },
+          {
+            "name": "offline-subtitle-factory-0.60.2-macos-arm64.zip",
+            "size": 257335881,
+            "sha256": "0072c400943f0b9b760c06a1e92e2cd03cc26bd71b986976564a9ad964989dfd"
+          },
+          {
+            "name": "offline-subtitle-factory-0.60.2-macos-arm64.zip.blockmap",
+            "size": 268475,
+            "sha256": "349e8332e700ed1ced209349dbb447648503ea303f48f851d308b88e0c8155eb"
+          }
+        ]
+      },
+      {
+        "platform": "win32-x64",
+        "artifacts": [
+          {
+            "name": "latest.yml",
+            "size": 380,
+            "sha256": "0f6709c7d4911f047b19b4f5a31dd9cdcc1d2749b9413d4455811dec83e660f8"
+          },
+          {
+            "name": "offline-subtitle-factory-portable-0.60.2.exe",
+            "size": 235705765,
+            "sha256": "3a883e384853e618a9526c13727e6ea8dbeff00e10f8c91a2a89f7fb153fa5c1"
+          },
+          {
+            "name": "offline-subtitle-factory-setup-0.60.2.exe",
+            "size": 252851157,
+            "sha256": "d6842912fa2e5671b7480588a154f48709e4e0a1e723151f732cf31e0446acf1"
+          },
+          {
+            "name": "offline-subtitle-factory-setup-0.60.2.exe.blockmap",
+            "size": 263498,
+            "sha256": "2845b3b269939ba498ffb7d4b60fb0257f1404fc71ef7514b2ae6863dc4dca90"
+          }
+        ]
+      }
+    ]
+  },
+  "ciArtifacts": [
+    {
+      "name": "release-windows-x64",
+      "id": 17181723934,
+      "sizeBytes": 488872448,
+      "sha256": "6a24ce6d9fa5e87b50b975e29cae5da9e5423ff4ae6cc388217db3b5a1dd1541",
+      "payloadFilesMatchPublishedAssets": 4
+    },
+    {
+      "name": "release-macos-arm64",
+      "id": 17181719488,
+      "sizeBytes": 505532860,
+      "sha256": "825f767245bdc58c288758e30a99ac19c0f13e8a425457fbf645cecb56d4e8bc",
+      "payloadFilesMatchPublishedAssets": 5
+    }
+  ],
+  "macDmgHdiutilVerify": "VALID",
+  "macZipIntegrity": "passed",
+  "macBundleCodesignDeepStrict": "passed",
+  "macBundleVersion": "0.60.2",
+  "macBundleArchitecture": "arm64",
+  "assets": [
+    {
+      "name": "BUILD-PROVENANCE.json",
+      "sizeBytes": 2110,
+      "sha256": "bda9e1fbd76ca240210cca0ec07dc18fbf03c2628b9351a48667874622e2e700",
+      "url": "https://github.com/twyderek/offline-subtitle-factory-app/releases/download/v0.60.2/BUILD-PROVENANCE.json",
+      "httpStatus": 200
+    },
+    {
+      "name": "latest-mac.yml",
+      "sizeBytes": 570,
+      "sha256": "6adbf33a553a5377bce6102183d5c2b0f5b454285b72250402eda0f0441c1a16",
+      "url": "https://github.com/twyderek/offline-subtitle-factory-app/releases/download/v0.60.2/latest-mac.yml",
+      "httpStatus": 200
+    },
+    {
+      "name": "latest.yml",
+      "sizeBytes": 380,
+      "sha256": "0f6709c7d4911f047b19b4f5a31dd9cdcc1d2749b9413d4455811dec83e660f8",
+      "url": "https://github.com/twyderek/offline-subtitle-factory-app/releases/download/v0.60.2/latest.yml",
+      "httpStatus": 200
+    },
+    {
+      "name": "offline-subtitle-factory-0.60.2-macos-arm64.dmg",
+      "sizeBytes": 248394598,
+      "sha256": "2f84a28239e4cd0631108131971848f0ddf576a99ae63bfae3248e016bace728",
+      "url": "https://github.com/twyderek/offline-subtitle-factory-app/releases/download/v0.60.2/offline-subtitle-factory-0.60.2-macos-arm64.dmg",
+      "httpStatus": 200
+    },
+    {
+      "name": "offline-subtitle-factory-0.60.2-macos-arm64.dmg.blockmap",
+      "sizeBytes": 259302,
+      "sha256": "406cf4ee29235a266d2573b2c0a42a10ab764aed5eeb2e39d101e564035cd8c4",
+      "url": "https://github.com/twyderek/offline-subtitle-factory-app/releases/download/v0.60.2/offline-subtitle-factory-0.60.2-macos-arm64.dmg.blockmap",
+      "httpStatus": 200
+    },
+    {
+      "name": "offline-subtitle-factory-0.60.2-macos-arm64.zip",
+      "sizeBytes": 257335881,
+      "sha256": "0072c400943f0b9b760c06a1e92e2cd03cc26bd71b986976564a9ad964989dfd",
+      "url": "https://github.com/twyderek/offline-subtitle-factory-app/releases/download/v0.60.2/offline-subtitle-factory-0.60.2-macos-arm64.zip",
+      "httpStatus": 200
+    },
+    {
+      "name": "offline-subtitle-factory-0.60.2-macos-arm64.zip.blockmap",
+      "sizeBytes": 268475,
+      "sha256": "349e8332e700ed1ced209349dbb447648503ea303f48f851d308b88e0c8155eb",
+      "url": "https://github.com/twyderek/offline-subtitle-factory-app/releases/download/v0.60.2/offline-subtitle-factory-0.60.2-macos-arm64.zip.blockmap",
+      "httpStatus": 200
+    },
+    {
+      "name": "offline-subtitle-factory-portable-0.60.2.exe",
+      "sizeBytes": 235705765,
+      "sha256": "3a883e384853e618a9526c13727e6ea8dbeff00e10f8c91a2a89f7fb153fa5c1",
+      "url": "https://github.com/twyderek/offline-subtitle-factory-app/releases/download/v0.60.2/offline-subtitle-factory-portable-0.60.2.exe",
+      "httpStatus": 200
+    },
+    {
+      "name": "offline-subtitle-factory-setup-0.60.2.exe",
+      "sizeBytes": 252851157,
+      "sha256": "d6842912fa2e5671b7480588a154f48709e4e0a1e723151f732cf31e0446acf1",
+      "url": "https://github.com/twyderek/offline-subtitle-factory-app/releases/download/v0.60.2/offline-subtitle-factory-setup-0.60.2.exe",
+      "httpStatus": 200
+    },
+    {
+      "name": "offline-subtitle-factory-setup-0.60.2.exe.blockmap",
+      "sizeBytes": 263498,
+      "sha256": "2845b3b269939ba498ffb7d4b60fb0257f1404fc71ef7514b2ae6863dc4dca90",
+      "url": "https://github.com/twyderek/offline-subtitle-factory-app/releases/download/v0.60.2/offline-subtitle-factory-setup-0.60.2.exe.blockmap",
+      "httpStatus": 200
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "sizeBytes": 1056,
+      "sha256": "26be179c2d1a466f186852850d99ad213e523f896e1da5c9c065dfbf38a5a4c3",
+      "url": "https://github.com/twyderek/offline-subtitle-factory-app/releases/download/v0.60.2/SHA256SUMS.txt",
+      "httpStatus": 200
+    }
+  ]
+}
