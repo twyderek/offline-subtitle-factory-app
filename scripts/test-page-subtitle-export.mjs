@@ -71,7 +71,15 @@ const bilingualCues = [
   { start: 7, end: 8, sourceText: 'inside source', translatedText: '頁內原文' },
 ];
 assert.equal(mapBilingualCuesToTrim(bilingualCues, null).length, bilingualCues.length, '未修剪時間軸不可改變');
-const split = splitBilingualCuesByPage(bilingualCues, parsed.pages.slice(0, 2));
+const split = splitBilingualCuesByPage(bilingualCues, parsed.pages.slice(0, 2), { timeMode: 'video' });
+const localPage = splitBilingualCuesByPage([
+  { start: 4, end: 12.88, sourceText: 'A' },
+  { start: 12.88, end: 16, sourceText: 'B' },
+], [{ start: 5, end: 15 }])[0];
+assert.match(localPage.srt, /00:00:00,000 --> 00:00:07,880/);
+assert.match(localPage.srt, /00:00:07,880 --> 00:00:10,000/);
+assert.deepEqual(splitBilingualCuesByPage([{ start: 15.999, end: 17, sourceText: 'late' }],
+  [{ start: 15.25, end: 16.25 }])[0].cues.map(c => [c.start, c.end]), [[0.749, 1]]);
 assert.equal(split[0].cueCount, 1);
 assert.equal(split[0].crossPageCueCount, 1);
 assert.equal(split[1].cueCount, 2);

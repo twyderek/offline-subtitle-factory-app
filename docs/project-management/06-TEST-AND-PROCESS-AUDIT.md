@@ -1,3 +1,10 @@
+## v0.60.2 BUG-053 發布候選（2026-12-18，進行中）
+
+- 本機環境：macOS Apple Silicon（arm64）、Node.js v22.22.3；程式碼工作樹基底為 `1a7d092a36b82b4b8212b32e04a1029c66a1071b`，v0.60.2 版本與文件修改尚待提交。
+- 完整本機回歸：`OFFLINE_SUBTITLE_TEST_TOOLS_DIR='/Applications/離線字幕工廠-0.60.1/離線字幕工廠.app/Contents/Resources/tools' npm run check` 通過，包含文件、語法、核心、FR-028 分頁字幕與發布流程測試。
+- 依賴稽核：`npm audit` 為 12 moderate、1 high，皆屬開發／建置依賴；`npm audit --omit=dev` 為零。沿用 v0.60.1 鎖定依賴，未升級套件。
+- 尚未執行 tag 綁定的 Windows x64／macOS arm64 發布建置；雙平台乾淨實機及目標 ECMX 軟體匯入亦尚未驗收。tag、CI artifacts、草稿 Release 及公開下載均待後續核對。
+
 # 功能測試與流程稽核
 
 ## v0.60.1 ECMX 索引修正（2026-12-17 已發布）
