@@ -1,18 +1,18 @@
 # 目前專案狀態
 
-## v0.60.2 BUG-053 分頁時間碼修正（發布候選）
+## v0.60.2 BUG-053 分頁時間碼修正（2026-12-18 已發布）
 
-v0.60.2 將分頁字幕匯出預設改為每頁從零開始計時，並更新預覽顯示。全片時間軸仍可選用。雙平台發布建置與公開核對進行中。
+PR #27 已合併至 main，merge/tag source 為 `7ac21b34a048a19055177f9e5944c34830c80b36`。GitHub Actions run `50197753547` 完成 macOS arm64 與 Windows x64 測試、建置及封裝核對。2026-12-18 09:39（台北時間）公開 Release。發布後重新下載全部 11 項資產，大小與 GitHub digest 相符，所有下載 URL 均回應 HTTP 200；CI staging 檔案與公開資產逐檔一致。證據見 `docs/project-management/evidence/2026-12-18-github-release-v0.60.2.json`。
 
-> 現行版本：0.60.2（發布候選；GitHub Latest 仍為 0.60.1）
+> 現行版本：0.60.2（GitHub Latest）
 
-Windows 未簽署，macOS 僅 ad-hoc 未公證。雙平台乾淨實機及目標 ECMX 軟體匯入尚未驗收。 本次 `npm audit` 顯示 12 moderate、1 high 均位於開發／建置依賴，生產依賴為零；沿用既有鎖定版本。
+[v0.60.2 GitHub Release](https://github.com/twyderek/offline-subtitle-factory-app/releases/tag/v0.60.2) 的分頁字幕匯出預設每頁從零秒開始，仍可選擇全片時間軸。Windows 未簽署，macOS 僅 ad-hoc 未公證；雙平台乾淨實機與目標 ECMX 軟體匯入未驗收。`npm audit` 有 12 moderate、1 high 開發／建置依賴，production audit 為零；本版沿用依賴鎖檔。
 
 ## v0.60.1 ECMX 索引修正（2026-12-17 已發布）
 
 PR #25 合併後標籤 v0.60.1 指向 e9a7d8896ed3ce5e16214d932005cc0ac0a21f02。GitHub Actions 50003575401 來源、雙平台完整回歸與封裝、草稿建立及 11 檔驗證全部通過。公開後全量下載 11 個資產，來源、說明、檔名、大小、SHA-256 及校驗清單均通過，與 CI 重組結果逐檔相同。
 
-> 歷史版本：0.60.1（GitHub Latest，候選發布完成後更新）
+> 歷史版本：0.60.1（2026-12-17 已發布）
 
 [v0.60.1](https://github.com/twyderek/offline-subtitle-factory-app/releases/tag/v0.60.1) 已公開。v0.60.1 支援字串毫秒與縮排。透過已驗證身分的分頁 Release 清單檢查同名草稿，再用 Release ID 核對資產。Windows 未簽章，macOS 僅 ad-hoc 未公證，雙平台乾淨安裝、原片與第三方匯入尚未驗收。
 

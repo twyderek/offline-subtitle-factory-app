@@ -1,9 +1,12 @@
-## v0.60.2 BUG-053 發布候選（2026-12-18，進行中）
+## v0.60.2 BUG-053 已發布（2026-12-18）
 
-- 本機環境：macOS Apple Silicon（arm64）、Node.js v22.22.3；程式碼工作樹基底為 `1a7d092a36b82b4b8212b32e04a1029c66a1071b`，v0.60.2 版本與文件修改尚待提交。
-- 完整本機回歸：`OFFLINE_SUBTITLE_TEST_TOOLS_DIR='/Applications/離線字幕工廠-0.60.1/離線字幕工廠.app/Contents/Resources/tools' npm run check` 通過，包含文件、語法、核心、FR-028 分頁字幕與發布流程測試。
-- 依賴稽核：`npm audit` 為 12 moderate、1 high，皆屬開發／建置依賴；`npm audit --omit=dev` 為零。沿用 v0.60.1 鎖定依賴，未升級套件。
-- 尚未執行 tag 綁定的 Windows x64／macOS arm64 發布建置；雙平台乾淨實機及目標 ECMX 軟體匯入亦尚未驗收。tag、CI artifacts、草稿 Release 及公開下載均待後續核對。
+- 本機環境：macOS arm64、Node.js v22.22.3。本機完整 `npm run check` 通過；兩項依賴封裝 macOS 候選與 Seatbelt 的 Ollama UI 測試因環境前置條件 skip。`npm audit` 為 12 moderate、1 high，均在開發／建置依賴；`npm audit --omit=dev` 為零，沿用 v0.60.1 lockfile。
+- Source tag：annotated tag `v0.60.2` 指向 `7ac21b34a048a19055177f9e5944c34830c80b36`。GitHub Actions run `50197753547` success：source validator、macOS arm64 與 Windows x64 完整回歸、包裝、驗證、staging 及 draft SHA verifier 均通過。
+- CI artifacts `17181723934`（Windows，488872448 bytes，SHA-256 `6a24ce6d9fa5e87b50b975e29cae5da9e5423ff4ae6cc388217db3b5a1dd1541`）及 `17181719488`（macOS，505532860 bytes，SHA-256 `825f767245bdc58c288758e30a99ac19c0f13e8a425457fbf645cecb56d4e8bc`）均由 GitHub MCP 下載，digest 與 GitHub artifact API 相符。Windows 4 檔與 macOS 5 檔 staging payload 逐檔 bytes 等於 release assets，兩份 SHA256SUMS 驗證成功。
+- Release `v0.60.2` 於 2026-12-18T01:39:40Z 公開，API 確認 `draft=false` 且為 Latest。公開後再次全量下載 11 項資產，所有檔案大小、GitHub SHA-256 digest、預審草稿 bytes 相同，SHA256SUMS 重放全部 OK。11 個直接下載 URL 均 HTTP 200。
+- macOS DMG `hdiutil verify` 為 VALID；ZIP 無壓縮錯誤；解壓 App `codesign --verify --deep --strict` 通過，版本 0.60.2、arm64 相符。Windows EXE 為 x64 workflow 驗證之安裝資產；未作 Windows 實機安裝測試。
+- 發布證據：`docs/project-management/evidence/2026-12-18-github-release-v0.60.2.json`。Windows 未簽署，macOS ad-hoc 未公證。雙平台乾淨實機與目標 ECMX 軟體匯入未驗收。
+
 
 # 功能測試與流程稽核
 

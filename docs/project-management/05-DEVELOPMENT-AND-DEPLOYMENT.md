@@ -1,5 +1,11 @@
 # 軟體開發與部署
 
+## v0.60.2 BUG-053 發布（2026-12-18）
+
+PR #27 已合併，merge commit 與 annotated tag `v0.60.2` 均指向 `7ac21b34a048a19055177f9e5944c34830c80b36`。Release Build run `50197753547` 成功建置並驗證 Windows x64 Setup／Portable 及 macOS arm64 DMG／ZIP。草稿與發布後核對涵蓋 11 項資產、更新 metadata、checksum、GitHub digest 及下載網址。安裝包可從 [GitHub Release v0.60.2](https://github.com/twyderek/offline-subtitle-factory-app/releases/tag/v0.60.2) 下載。
+
+Windows 未簽署，macOS 僅 ad-hoc 未公證。雙平台乾淨實機及目標 ECMX 軟體匯入未驗收；npm audit 的 12 moderate、1 high 均屬開發／建置依賴，生產依賴為零，本版未升級依賴。證據見 `docs/project-management/evidence/2026-12-18-github-release-v0.60.2.json`。
+
 ## v0.60.1 ECMX 索引修正（2026-12-17 已發布）
 
 PR #25 合併後標籤 v0.60.1 指向 e9a7d8896ed3ce5e16214d932005cc0ac0a21f02。GitHub Actions 50003575401 來源、雙平台完整回歸與封裝、草稿建立及 11 檔驗證全部通過。

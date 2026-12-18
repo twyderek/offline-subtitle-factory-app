@@ -1,6 +1,8 @@
-## v0.60.2 候選（2026-12-18，建置中）
+## v0.60.2／2026-12-18 已發布
 
-修正 BUG-053，分頁字幕匯出預設改為每頁獨立從零計時，保留全片時間軸模式。版本文件已進入發布候選準備，GitHub Latest 仍為 v0.60.1。本版沿用既有依賴鎖定，`npm audit` 為 12 moderate、1 high，皆位於開發／建置依賴，生產依賴為零。雙平台 tag 建置、產物雜湊、公開下載與發布後核對尚待完成。
+BUG-053 將分頁字幕匯出預設改為每頁從零秒計時，並保留全片時間軸選項。PR #27、merge/tag source `7ac21b34a048a19055177f9e5944c34830c80b36`、GitHub Actions run `50197753547` 的雙平台完整測試、封裝及資產驗證均通過。11 項公開資產逐一下載，名稱、大小與 SHA-256 digest 相符，所有 URL 回應 HTTP 200，staging 與公開檔案 bytes 一致。詳見 `docs/project-management/evidence/2026-12-18-github-release-v0.60.2.json`。
+
+[v0.60.2 GitHub Release](https://github.com/twyderek/offline-subtitle-factory-app/releases/tag/v0.60.2) 已公開為 GitHub Latest。Windows 未簽署，macOS 僅 ad-hoc 未公證；乾淨實機及目標 ECMX 匯入未驗收。npm audit 為 12 moderate、1 high 開發／建置依賴，生產依賴為零，本版未升級依賴。
 
 # 專案發展歷程
 
