@@ -1,0 +1,66 @@
+{
+  "tag": "v0.60.3",
+  "sourceSha": "cc9eceda030b0914bb80bd7a7887c31f68f25c8c",
+  "releaseId": 503420150,
+  "publishedAt": "2026-12-30T04:28:12Z",
+  "windowsArtifact": 18209438412,
+  "windowsRun": 52676857522,
+  "macBuild": "local arm64",
+  "macVerification": {
+    "status": "pass",
+    "platform": "darwin-arm64",
+    "version": "0.60.3",
+    "artifacts": [
+      "latest-mac.yml",
+      "offline-subtitle-factory-0.60.3-macos-arm64.dmg",
+      "offline-subtitle-factory-0.60.3-macos-arm64.dmg.blockmap",
+      "offline-subtitle-factory-0.60.3-macos-arm64.zip",
+      "offline-subtitle-factory-0.60.3-macos-arm64.zip.blockmap"
+    ],
+    "checksumsSha256": "328a5c2a8a71b7542a677bc06beb6e0aa459271ecbf87239d0db09d0d6644c10",
+    "platformCheck": {
+      "dmg": "offline-subtitle-factory-0.60.3-macos-arm64.dmg",
+      "zip": "offline-subtitle-factory-0.60.3-macos-arm64.zip",
+      "zipBundle": {
+        "version": "0.60.3",
+        "executableSha256": "2fcc9674963b9b3c7619a0a7de0463e756dda3bcc839977ddb68cf704b1b0444",
+        "architectures": [
+          "arm64"
+        ],
+        "signature": "ad-hoc",
+        "teamIdentifier": "not set",
+        "gatekeeper": "not assessed by this validator; current ad-hoc builds may be rejected"
+      },
+      "dmgBundle": {
+        "version": "0.60.3",
+        "executableSha256": "2fcc9674963b9b3c7619a0a7de0463e756dda3bcc839977ddb68cf704b1b0444",
+        "architectures": [
+          "arm64"
+        ],
+        "signature": "ad-hoc",
+        "teamIdentifier": "not set",
+        "gatekeeper": "not assessed by this validator; current ad-hoc builds may be rejected"
+      },
+      "containerChecks": [
+        "hdiutil verify",
+        "unzip -tqq"
+      ]
+    },
+    "note": "Ad-hoc signing does not establish Developer ID notarization or Gatekeeper acceptance."
+  },
+  "publicDigests": {
+    "BUILD-PROVENANCE.json": "sha256:a1e0770b23c3c2e6730ce468404645f8c1efa7d6a9816240635e209c9277a723",
+    "latest-mac.yml": "sha256:11be1ba70e93a2c6e1d10b3f763e07dc8e12eeac2ef91c846fbb86050b4af347",
+    "latest.yml": "sha256:baf6c9acd99cea443acc62f20f0fdba9436ab9f8d25d2f359d7c7b2bf5bfa84c",
+    "offline-subtitle-factory-0.60.3-macos-arm64.dmg": "sha256:4e363616e9d9620aa7272ffd10798d22919fe1633c5d8d552593bb6302b7eedb",
+    "offline-subtitle-factory-0.60.3-macos-arm64.dmg.blockmap": "sha256:f15a0357da91962ce5a5b6662a12dcc39fbbda81a796a0e5ce0d5afea1b55bb4",
+    "offline-subtitle-factory-0.60.3-macos-arm64.zip": "sha256:179a6204fff16b02a85d019bece209b716cfaf6fea326e4314ed0999db8f66b7",
+    "offline-subtitle-factory-0.60.3-macos-arm64.zip.blockmap": "sha256:4016eaa22677310eaaf4b0f9e92ea52627d4595d90cfd578eec4264872a5ca02",
+    "offline-subtitle-factory-portable-0.60.3.exe": "sha256:097f21a4c9a2420bf3ec50d5566d37541113fa556ccb7fd19ac2b40d2766600e",
+    "offline-subtitle-factory-setup-0.60.3.exe": "sha256:2802bee702d5e9e8f4c2470bcffd0b8f161f47eae6fe570e82c2a5c6dc1983b8",
+    "offline-subtitle-factory-setup-0.60.3.exe.blockmap": "sha256:df98b39cbc0e7d5c3828cbf7a28e28753173d2ba3a4477c78dddb8110578aad6",
+    "SHA256SUMS.txt": "sha256:2d4c0d0e802823a1e5db2e1c26940d6766295299c6fd727a9879e83dd45d5c9f"
+  },
+  "downloadChecks": "11 public URLs reachable, API asset downloads match draft and assembly",
+  "installedSmoke": "macOS arm64 0.60.3 LaunchServices isolated profile loaded subtitle task page"
+}

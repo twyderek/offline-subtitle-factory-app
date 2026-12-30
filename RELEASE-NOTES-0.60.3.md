@@ -11,5 +11,5 @@
 ## 安裝與限制
 
 - Windows x64 未使用 Authenticode 簽章，可能觸發 SmartScreen。macOS Apple Silicon 僅 ad-hoc 簽章，未經 Developer ID 簽章或公證，Gatekeeper 可能阻擋開啟。
-- 更新前請儲存工作並結束舊版。發布建置依 CI 的 Windows x64 與 macOS arm64 環境完成，這不等於雙平台乾淨實機驗收。
+- 更新前請儲存工作並結束舊版。Windows x64 由 GitHub Actions 建置，macOS arm64 因雲端排隊改用本機依相同標籤與固定工具版本建置，更新清單依成品產生並校驗，這不等於雙平台乾淨實機驗收。
 - 本版沿用相同鎖定依賴。`npm audit` 檢出 7 項 moderate 與 1 項 high，均位於開發／建置依賴；`npm audit --omit=dev` 為零。本版未升級依賴。

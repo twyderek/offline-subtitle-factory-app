@@ -1,6 +1,6 @@
 # 目前專案狀態
 
-> 現行版本：0.60.3（候選）
+> 現行版本：0.60.3（GitHub Latest，2026-12-30 已發布）
 
 分頁預覽及匯出校驗。Windows 未簽章，macOS ad-hoc 未公證，乾淨實機及 ECMX 匯入未驗收。
 
@@ -8,7 +8,7 @@
 
 PR #27 已合併至 main，merge/tag source 為 `7ac21b34a048a19055177f9e5944c34830c80b36`。GitHub Actions run `50197753547` 完成 macOS arm64 與 Windows x64 測試、建置及封裝核對。2026-12-18 09:39（台北時間）公開 Release。發布後重新下載全部 11 項資產，大小與 GitHub digest 相符，所有下載 URL 均回應 HTTP 200；CI staging 檔案與公開資產逐檔一致。證據見 `docs/project-management/evidence/2026-12-18-github-release-v0.60.2.json`。
 
-> 前版：0.60.2（GitHub Latest）
+> 前版：0.60.2
 
 [v0.60.2 GitHub Release](https://github.com/twyderek/offline-subtitle-factory-app/releases/tag/v0.60.2) 的分頁字幕匯出預設每頁從零秒開始，仍可選擇全片時間軸。Windows 未簽署，macOS 僅 ad-hoc 未公證；雙平台乾淨實機與目標 ECMX 軟體匯入未驗收。`npm audit` 有 12 moderate、1 high 開發／建置依賴，production audit 為零；本版沿用依賴鎖檔。
 

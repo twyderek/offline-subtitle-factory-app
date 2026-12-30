@@ -1,3 +1,17 @@
+## 2026-12-30 v0.60.3 建置與安裝包驗證
+
+## v0.60.3 發布後核對（2026-12-30）
+
+[GitHub Release](https://github.com/twyderek/offline-subtitle-factory-app/releases/tag/v0.60.3) 於台北時間 12:28 公開為 Latest。Windows x64 採 Actions 52676857522 成功的 Windows 工作，macOS 等候執行機後取消流程，改以同一標籤在本機建置。兩平台合計 11 個公開連結可用，重新下載與草稿及組裝檔逐一比對大小及 SHA-256 通過。詳見 `evidence/2026-12-30-github-release-v0.60.3.json`。
+
+本機 v0.60.2 備份位於 `~/Library/Application Support/OSF-Backups/FR-028-v0.60.2/`。公開 ZIP 解壓後逐檔核對，替換主程式並驗證 v0.60.3 arm64 深層簽章，隔離設定啟動成功。Windows 未簽章，macOS 未公證。乾淨實機與目標 ECMX 匯入未驗收。
+
+
+- PR #29 合併與標籤來源 `cc9eceda030b0914bb80bd7a7887c31f68f25c8c`。macOS 本機 npm run check 通過，兩項 Ollama 封裝 UI 因環境跳過。npm audit 回報開發依賴 7 moderate、1 high，生產依賴零。
+- GitHub Actions run 52676857522 驗證來源與 Windows x64 工作成功。下載 artifact 18209438412，SHA-256 ab6d79d318bb0222b4ffa276de7843bbdfeb10393502989665dd6ecdb943791b 與 API 相符，4 個檔案通過校驗。macOS 排隊未取得執行機，取消該次流程，整體結果 cancelled。
+- macOS arm64 在同一提交的獨立工作目錄執行 npm ci、prepare-macos-runtime.sh、npm run check、electron-builder。依 ZIP 與 DMG 實測大小及 SHA-512 另產生 latest-mac.yml，再由 verify-build-artifacts 驗證五項資產、容器及 ad-hoc 簽章。ZIP 候選隔離啟動可載入字幕生成任務頁。
+- 由 assemble-release-assets 組裝後建立草稿 503420150。verify-draft 通過，下載腳本修正 size 欄位後全量比對 11 項檔案的大小、SHA-256、說明及 checksum。Windows 未簽章，macOS 未公證，乾淨實機與第三方匯入未驗收。
+
 ## 2026-12-30 FR-028 本機開發驗證
 
 macOS arm64 依鎖檔 npm ci，使用已安裝 App 的 tools，分頁、校閱 UI、npm run check 通過。兩項 Ollama 封裝介面測試因環境前提跳過。覆蓋非依序字幕、跨頁、空頁、重疊頁拒絕及短寫回讀失敗。Node VM 執行實際表格函式，5–15 秒頁長 10 秒，6–14 秒字幕切換後為 1–9 秒。合成 1000 頁與 10000 段每頁 10 段均正確。未在目標軟體匯入。
