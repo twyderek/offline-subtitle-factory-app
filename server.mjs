@@ -3238,6 +3238,8 @@ async function getPageSubtitlePreview(job, timeMode = 'page-zero') {
       sourceEnd: result.page.sourceEnd,
       start: result.page.start,
       end: result.page.end,
+      firstStart: result.firstStart,
+      lastEnd: result.lastEnd,
       cueCount: result.cueCount,
       crossPageCueCount: result.crossPageCueCount,
     })),

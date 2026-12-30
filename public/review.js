@@ -1067,7 +1067,7 @@ function renderPageSubtitleExportPreview(preview) {
   const crossPageCount = preview.pages.reduce((sum, page) => sum + Number(page.crossPageCueCount || 0), 0);
   const emptyPageCount = preview.pages.filter((page) => !page.cueCount).length;
   const crossNote = crossPageCount
-    ? `<p class="page-subtitle-warning">${crossPageCount} 筆跨頁字幕會出現在相鄰頁並裁切時間，請於匯出後人工檢查。</p>`
+    ? `<p class="page-subtitle-warning">${crossPageCount} 筆跨頁片段已按頁界裁切，請於匯出後人工檢查。</p>`
     : '';
   const emptyNote = emptyPageCount
     ? `<p class="page-subtitle-warning">${emptyPageCount} 頁沒有字幕，不會產生空白 SRT；頁面資訊仍會保存在匯出清單。</p>`
@@ -1092,11 +1092,20 @@ function renderPageSubtitleTable(pages, mode, timeMode) {
   if (!Array.isArray(pages) || !pages.length) return '<p class="page-subtitle-empty">沒有可用的分頁索引。</p>';
   const heading = mode === 'import'
     ? '<th>頁面</th><th>原始影片時間範圍</th>'
-    : `<th>頁面</th><th>${relative ? '頁內時間範圍' : '校閱影片時間範圍'}</th><th>字幕數</th><th>跨頁字幕</th>`;
+    : '<th>頁面</th><th>原片保留範圍</th><th>頁長</th><th>字幕輸出起訖</th><th>字幕數</th><th>跨頁字幕</th><th>檢查</th>';
+  const range = (a, b) => `${formatPageSubtitleTime(a)} – ${formatPageSubtitleTime(b)}`;
   const rows = pages.map((page) => {
-    const range = `${formatPageSubtitleTime(relative ? 0 : page.start)} – ${formatPageSubtitleTime(relative ? page.end - page.start : page.end)}`;
     const title = escapeHtml(String(page.title || `第 ${page.number} 頁`));
-    return `<tr><td>${Number(page.number) || ''}．${title}</td><td class="page-subtitle-range">${range}</td>${mode === 'export' ? `<td>${Number(page.cueCount) || 0}</td><td>${Number(page.crossPageCueCount) || 0}</td>` : ''}</tr>`;
+    const label = `<td>${Number(page.number) || ''}．${title}</td>`;
+    if (mode === 'import') return `<tr>${label}<td class="page-subtitle-range">${range(page.start, page.end)}</td></tr>`;
+    const offset = relative ? page.start : 0;
+    const output = page.cueCount ? range(page.firstStart - offset, page.lastEnd - offset) : '—';
+    return `<tr>${label}
+      <td class="page-subtitle-range">${range(page.sourceStart, page.sourceEnd)}</td>
+      <td>${formatPageSubtitleTime(page.end - page.start)}</td>
+      <td class="page-subtitle-range">${output}</td>
+      <td>${Number(page.cueCount)}</td><td>${Number(page.crossPageCueCount)}</td>
+      <td>${page.cueCount ? '通過' : '空頁略過'}</td></tr>`;
   }).join('');
   return `<div class="page-subtitle-table-wrap"><table class="page-subtitle-table"><thead><tr>${heading}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
