@@ -1,3 +1,7 @@
+## 2026-12-30 FR-028 本機開發驗證
+
+macOS arm64 依鎖檔 npm ci，使用已安裝 App 的 tools，分頁、校閱 UI、npm run check 通過。兩項 Ollama 封裝介面測試因環境前提跳過。覆蓋非依序字幕、跨頁、空頁、重疊頁拒絕及短寫回讀失敗。Node VM 執行實際表格函式，5–15 秒頁長 10 秒，6–14 秒字幕切換後為 1–9 秒。合成 1000 頁與 10000 段每頁 10 段均正確。未在目標軟體匯入。
+
 ## v0.60.2 BUG-053 已發布（2026-12-18）
 
 - 本機環境：macOS arm64、Node.js v22.22.3。本機完整 `npm run check` 通過；兩項依賴封裝 macOS 候選與 Seatbelt 的 Ollama UI 測試因環境前置條件 skip。`npm audit` 為 12 moderate、1 high，均在開發／建置依賴；`npm audit --omit=dev` 為零，沿用 v0.60.1 lockfile。

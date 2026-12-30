@@ -76,6 +76,14 @@ const localPage = splitBilingualCuesByPage([
   { start: 4, end: 12.88, sourceText: 'A' },
   { start: 12.88, end: 16, sourceText: 'B' },
 ], [{ start: 5, end: 15 }])[0];
+assert.deepEqual([localPage.firstStart, localPage.lastEnd], [5, 15]);
+const sparse = splitBilingualCuesByPage([
+  { start: 8, end: 19, text: 'long' }, { start: 6, end: 7, text: 'early' }
+], [{ start: 0, end: 5 }, { start: 5, end: 15 }, { start: 17, end: 18 }, { start: 18, end: 20 }]);
+assert.deepEqual(sparse.map(p => [p.firstStart, p.lastEnd, p.crossPageCueCount]),
+  [[null, null, 0], [6, 15, 1], [17, 18, 1], [18, 19, 1]]);
+assert.throws(() => splitBilingualCuesByPage([], [{ start: 0, end: 6 }, { start: 5, end: 15 }]), /重疊/);
+assert.throws(() => splitBilingualCuesByPage([], [{ start: 5, end: 5.0001 }]), /長度/);
 assert.match(localPage.srt, /00:00:00,000 --> 00:00:07,880/);
 assert.match(localPage.srt, /00:00:07,880 --> 00:00:10,000/);
 assert.deepEqual(splitBilingualCuesByPage([{ start: 15.999, end: 17, sourceText: 'late' }],
@@ -123,6 +131,17 @@ try {
   assert.deepEqual(listCompletedPageSubtitleExports(jobRoot).map((item) => item.exportId), [exportId]);
   assert.equal(fs.readFileSync(resolveCompletedPageSubtitleFile(jobRoot, exportId, '01-導論.srt'), 'utf8'), split[0].srt);
   assert.throws(() => resolveCompletedPageSubtitleFile(jobRoot, exportId, '../manifest.json'), /識別資訊/);
+
+  assert.throws(() => writePageSubtitleExport(jobRoot, {
+    exportId: createExportId(),
+    files: [{ name: '02-short.srt', content: localPage.srt }],
+    manifest: { pages: [] },
+  }, {
+    writeFileSync(file, content, options) {
+      fs.writeFileSync(file, content.slice(0, 8), options);
+    },
+  }), /寫入校驗失敗/);
+  assert.deepEqual(listCompletedPageSubtitleExports(jobRoot).map(item => item.exportId), [exportId]);
 
   const failedId = createExportId();
   assert.throws(() => writePageSubtitleExport(jobRoot, {
