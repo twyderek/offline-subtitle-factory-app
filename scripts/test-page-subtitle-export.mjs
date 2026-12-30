@@ -72,6 +72,11 @@ const bilingualCues = [
 ];
 assert.equal(mapBilingualCuesToTrim(bilingualCues, null).length, bilingualCues.length, '未修剪時間軸不可改變');
 const split = splitBilingualCuesByPage(bilingualCues, parsed.pages.slice(0, 2), { timeMode: 'video' });
+for (const timeMode of ['page-zero', 'video']) {
+  const [fraction] = splitBilingualCuesByPage([{ start: 2.361, end: 11.681, text: 'ms' }],
+    [{ start: 0, end: 11.681 }], { timeMode });
+  assert.match(fraction.srt, /00:00:02,361 --> 00:00:11,681/);
+}
 const localPage = splitBilingualCuesByPage([
   { start: 4, end: 12.88, sourceText: 'A' },
   { start: 12.88, end: 16, sourceText: 'B' },
