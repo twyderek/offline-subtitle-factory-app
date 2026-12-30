@@ -1,5 +1,12 @@
 # 軟體開發與部署
 
+## v0.60.3 發布後核對（2026-12-30）
+
+[GitHub Release](https://github.com/twyderek/offline-subtitle-factory-app/releases/tag/v0.60.3) 於台北時間 12:28 公開為 Latest。Windows x64 採 Actions 52676857522 成功的 Windows 工作，macOS 等候執行機後取消流程，改以同一標籤在本機建置。兩平台合計 11 個公開連結可用，重新下載與草稿及組裝檔逐一比對大小及 SHA-256 通過。詳見 `evidence/2026-12-30-github-release-v0.60.3.json`。
+
+本機 v0.60.2 備份位於 `~/Library/Application Support/OSF-Backups/FR-028-v0.60.2/`。公開 ZIP 解壓後逐檔核對，替換主程式並驗證 v0.60.3 arm64 深層簽章，隔離設定啟動成功。Windows 未簽章，macOS 未公證。乾淨實機與目標 ECMX 匯入未驗收。
+
+
 ## v0.60.2 BUG-053 發布（2026-12-18）
 
 PR #27 已合併，merge commit 與 annotated tag `v0.60.2` 均指向 `7ac21b34a048a19055177f9e5944c34830c80b36`。Release Build run `50197753547` 成功建置並驗證 Windows x64 Setup／Portable 及 macOS arm64 DMG／ZIP。草稿與發布後核對涵蓋 11 項資產、更新 metadata、checksum、GitHub digest 及下載網址。安裝包可從 [GitHub Release v0.60.2](https://github.com/twyderek/offline-subtitle-factory-app/releases/tag/v0.60.2) 下載。
